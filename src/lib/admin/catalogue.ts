@@ -100,8 +100,11 @@ export async function getDesign(db: Db, id: string) {
           id: true,
           active: true,
           legacyUrl: true,
-          garment: { select: { name: true, slug: true, active: true } },
-          _count: { select: { images: true } },
+          garment: { select: { id: true, name: true, slug: true, active: true } },
+          images: {
+            orderBy: { sortOrder: "asc" },
+            select: { id: true, r2Key: true, sourceUrl: true, alt: true, colour: { select: { name: true } } },
+          },
         },
       },
     },

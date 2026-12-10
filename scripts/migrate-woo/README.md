@@ -79,6 +79,8 @@ Redirects staff create by hand in admin (source `MANUAL`) are never overwritten 
 
 Until go-live, re-running `apply` overwrites the imported fields: design titles, themes, tags, licensing flag, listing descriptions and SEO fields, image rows and `WOO_*` redirects. It never touches prices, `active`, artwork, or manual redirects. Make catalogue copy edits in admin **after** the final migration, or put them in `mapping.json`.
 
+Designs, product pages and photos added in admin are left alone: the import only updates designs whose slug it imports and images whose old-shop URL it imports. Admin photos are marked `admin-upload:` and already have their WebP sizes, so step 3 skips them. Don't give a new admin design the slug of a design still on the old shop, or the import updates it.
+
 ## Tests
 
 Unit tests run with `pnpm test` against a synthetic snapshot (`__tests__/fixtures/snapshot.ts`). The database test (`load.int.test.ts`) runs when `TEST_DATABASE_URL` points at a migrated + seeded database that may be wiped.

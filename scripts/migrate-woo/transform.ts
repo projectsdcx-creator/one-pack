@@ -7,6 +7,7 @@ import type { Mapping } from "./mapping";
 import { designKey, parseTitle, type GarmentCode } from "./parse-title";
 import { decodeEntities, normalisePath, slugify, tidyTitle } from "./text";
 import type { Snapshot, WooCategory, WooProduct } from "./woo-schema";
+import { renderDescription, truncate } from "../../src/lib/catalogue/description";
 
 // ── Inputs from the database ─────────────────────────────────────────────────
 
@@ -728,17 +729,6 @@ function mapSize(value: string, aliases: Record<string, string | null>, codes: S
   if (key in aliases) return aliases[key];
   const upper = key.toUpperCase();
   return codes.has(upper) ? upper : null;
-}
-
-function renderDescription(g: GarmentInfo, designTitle: string): string {
-  const template =
-    g.descriptionTemplate ?? `{{design}} printed on a ${g.name.toLowerCase()}. Printed on demand in Zürich.`;
-  return template.replaceAll("{{design}}", designTitle);
-}
-
-function truncate(text: string, max: number): string {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
 }
 
 function mostCommon(values: string[]): string {

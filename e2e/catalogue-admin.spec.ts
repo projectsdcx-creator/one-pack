@@ -239,3 +239,65 @@ test("staff review customer uploads in paid orders", async ({ page, request }, i
   await page.getByRole("link", { name: "Reviewed", exact: true }).click();
   await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText("Own photo, fine");
 });
+
+test("staff add a new design with a product photo, then put it on sale", async ({ page }, info) => {
+  const title = `E2E New ${info.project.name} ${Date.now()}`;
+  await signedInStaff(page, `owner-newdesign-${info.project.name}@onepac.test`, "Otto Owner", "OWNER");
+  await page.goto("/admin/designs");
+  await page.getByRole("link", { name: "New design" }).click();
+  await expect(page.getByRole("heading", { name: "Add a design", level: 1 })).toBeVisible();
+  await noAxeViolations(page);
+
+  await page.getByLabel("Title").fill(title);
+  await page.getByLabel("Tags (comma-separated)").fill("owl, night");
+  const garments = page.getByRole("group", { name: "Garments" });
+  for (const box of await garments.getByRole("checkbox").all()) await box.uncheck();
+  await garments.getByRole("checkbox", { name: /^T-shirt$/i }).check();
+  await page.getByRole("button", { name: "Create design" }).click();
+
+  await expect(page).toHaveURL(/\/admin\/designs\/c[a-z0-9]+$/);
+  const designId = page.url().split("/").pop()!;
+  ownDesigns.push(designId);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
+  await expect(page.getByText("This design is switched off")).toBeVisible();
+  const [{ slug }] = await sql(`SELECT slug FROM "Design" WHERE id = $1`, [designId]);
+
+  // Off sale until staff say so.
+  const shop = await page.context().newPage();
+  await shop.goto(`/p/t-shirt/${slug}`);
+  await expect(shop.getByRole("heading", { level: 1 })).toHaveText(GONE);
+
+  // A product photo goes to storage; a background job makes the shop sizes.
+  const jpg = await sharp({ create: { width: 900, height: 1100, channels: 3, background: "#e9c46a" } })
+    .jpeg()
+    .toBuffer();
+  await page
+    .getByLabel(/^Upload a photo for T-shirt/i)
+    .setInputFiles({ name: "front.jpg", mimeType: "image/jpeg", buffer: jpg });
+  await expect(page.getByRole("status").filter({ hasText: "Photo added." })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("1 photo")).toBeVisible();
+  await noAxeViolations(page);
+
+  // Offer it on a second garment too.
+  await page.getByRole("combobox", { name: /^Garment to add/ }).selectOption({ label: "Sweatshirt" });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Added." })).toBeVisible();
+  await expect(page.getByText(/^Photos for Sweatshirt/)).toBeVisible();
+
+  await page.getByLabel(/^Active/).check();
+  await page.getByRole("button", { name: "Save design" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+
+  await shop.goto(`/p/t-shirt/${slug}`);
+  await expect(shop.getByRole("heading", { level: 1 })).toContainText(title);
+  const img = shop.locator(`img[src*="/catalogue/a"]`).first();
+  await expect(img).toBeVisible();
+  expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  await shop.goto(`/p/sweatshirt/${slug}`);
+  await expect(shop.getByRole("heading", { level: 1 })).toContainText(title);
+  await shop.close();
+
+  // Uploaded photos can be deleted again.
+  await page.getByRole("button", { name: /^Delete photo 1, T-shirt/i }).click();
+  await expect(page.getByText("No photos yet.").first()).toBeVisible();
+});

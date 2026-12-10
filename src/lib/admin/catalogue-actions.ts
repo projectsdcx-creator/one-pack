@@ -1,7 +1,9 @@
 "use server";
 
 import { refresh, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
+import { t } from "@/content/strings";
 import { CATALOGUE_TAG } from "@/lib/catalogue";
 import { db } from "@/lib/db";
 import {
@@ -18,7 +20,9 @@ import {
   updateGarment,
   updateShippingRate,
 } from "./catalogue";
+import { addListing, createDesign, deletePhoto } from "./new-design";
 import { requireAdmin } from "./session";
+import { getStorage } from "@/lib/storage";
 
 export type FormState = { message?: string; ok?: boolean };
 
@@ -72,6 +76,41 @@ export async function saveDesignAction(_prev: FormState, form: FormData): Promis
     );
     catalogueChanged();
   });
+}
+
+export async function createDesignAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  let created = "";
+  const state = await run(async () => {
+    const v = designInput.pick({ title: true, themeId: true, tags: true }).parse(Object.fromEntries(form));
+    created = await createDesign(
+      db,
+      {
+        title: v.title,
+        themeId: v.themeId || null,
+        tags: v.tags.split(","),
+        garmentIds: form.getAll("garmentId").map((g) => id.parse(g)),
+      },
+      admin.id,
+    );
+  });
+  if (!created) return state;
+  redirect(`/admin/designs/${created}`);
+}
+
+export async function addListingAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  return run(async () => {
+    await addListing(db, id.parse(form.get("designId")), id.parse(form.get("garmentId")), admin.id);
+    catalogueChanged();
+  }, t.admin.designs.added);
+}
+
+export async function deletePhotoAction(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  await deletePhoto(db, getStorage(), id.parse(form.get("imageId")), admin.id);
+  catalogueChanged();
+  refresh();
 }
 
 export async function toggleListingAction(form: FormData): Promise<void> {

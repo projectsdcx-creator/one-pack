@@ -6,10 +6,10 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import sharp from "sharp";
+import { writeWebpSizes } from "../../src/lib/catalogue/webp";
 
 /** WebP widths stored per image: <r2Key>/<width>.webp */
-export const IMAGE_WIDTHS = [400, 800, 1200] as const;
+export { IMAGE_WIDTHS } from "../../src/lib/catalogue/webp";
 const MAX_SOURCE_BYTES = 30 * 1024 * 1024;
 
 export interface ObjectStore {
@@ -39,22 +39,7 @@ export async function copyImage(
   if (declared > MAX_SOURCE_BYTES) throw new Error(`Image too large (${declared} bytes): ${sourceUrl}`);
   const input = Buffer.from(await res.arrayBuffer());
 
-  // .rotate() applies EXIF orientation; metadata after rotation gives the displayed size.
-  const base = sharp(input, { failOn: "error" }).rotate();
-  const { width, height } = await base
-    .clone()
-    .toBuffer({ resolveWithObject: true })
-    .then((r) => r.info);
-
-  // The largest size is written last: its presence marks the image as complete.
-  for (const w of IMAGE_WIDTHS) {
-    const webp = await base
-      .clone()
-      .resize({ width: w, withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toBuffer();
-    await store.put(`${key}/${w}.webp`, webp, "image/webp");
-  }
+  const { width, height } = await writeWebpSizes(input, key, store);
   return { r2Key: key, width, height };
 }
 

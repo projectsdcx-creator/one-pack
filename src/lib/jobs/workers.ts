@@ -1,3 +1,4 @@
+import { handlePhotoJob, photoJob } from "@/lib/admin/new-design";
 import { db } from "@/lib/db";
 import { getMailer } from "@/lib/mail/mailer";
 import { handlePrintJob } from "@/lib/print/job";
@@ -49,6 +50,24 @@ export async function startWorkers(): Promise<void> {
     { batchSize: 1, localConcurrency: 1, pollingIntervalSeconds: 2 },
     reported(QUEUES.print, async ([job]) => {
       await handlePrintJob(db, printDeps(), job.data);
+    }),
+  );
+  // Product photos staff upload: WebP sizes with sharp, one at a time (it shares the CPU with print files).
+  await boss.work(
+    QUEUES.photo,
+    { batchSize: 1, localConcurrency: 1, pollingIntervalSeconds: 1 },
+    reported(QUEUES.photo, async ([job]) => {
+      const storage = getStorage();
+      const { writeWebpSizes } = await import("@/lib/catalogue/webp");
+      await handlePhotoJob(
+        db,
+        {
+          storage,
+          writeSizes: (input, key) =>
+            writeWebpSizes(input, key, { put: (k, body, type) => storage.put(k, body, type) }),
+        },
+        photoJob.parse(job.data),
+      );
     }),
   );
   // Nightly cleanup of abandoned carts, designs and uploads (03:17 Zürich time).
