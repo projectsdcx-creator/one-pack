@@ -27,7 +27,7 @@ test("staff take a paid order from Paid to Completed", async ({ page, request },
   );
   // Production staff can't cancel or refund.
   const actions = page.getByRole("region", { name: "Change status" });
-  await expect(actions.getByRole("button", { name: /Cancel order|refunded/ })).toHaveCount(0);
+  await expect(actions.getByRole("button", { name: /Cancel order|Refund/ })).toHaveCount(0);
   const detailAxe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(detailAxe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 
@@ -164,4 +164,27 @@ test("a studio design gets print files after payment, downloadable by staff", as
   const href = await items.getByRole("link", { name: "Download front print file" }).getAttribute("href");
   const anon = await request.get(href!, { maxRedirects: 0 });
   expect(anon.status()).toBe(307);
+});
+
+test("the owner refunds a paid order through Stripe", async ({ page, request }, info) => {
+  const customer = `refund-${info.project.name}-${Date.now()}@example.com`;
+  const number = await placePaidOrder(page, request, customer);
+  await signedInStaff(page, `owner-refunds-${info.project.name}@onepac.test`, "Otto Owner", "OWNER");
+  await page.getByRole("region", { name: /^Paid/ }).getByRole("link", { name: number }).click();
+
+  const actions = page.getByRole("region", { name: "Change status" });
+  const refund = actions
+    .locator("form")
+    .filter({ has: page.getByRole("button", { name: /^Refund through Stripe/ }) });
+  await expect(refund).toContainText("refunds the full amount");
+  await refund.getByLabel("Yes, I'm sure").check();
+  await refund.getByRole("button", { name: /^Refund through Stripe/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Refunded");
+  // The development payment stand-in returns a refund id, as Stripe does.
+  await expect(page.getByText(/Refunded through Stripe \(re_fake_[0-9a-f]+\)/)).toBeVisible();
+  await expect
+    .poll(async () => (await mails()).filter((m) => m.to === customer).map((m) => m.subject), {
+      timeout: 15_000,
+    })
+    .toContain(`Order ${number} was refunded`);
 });

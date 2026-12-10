@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { t } from "@/content/strings";
+import { getGateway } from "@/lib/checkout/gateway";
 import { db } from "@/lib/db";
 import { enqueueEmail, queuePrintSide } from "@/lib/jobs/enqueue";
 import { getBoss } from "@/lib/jobs/queue";
@@ -34,7 +35,14 @@ export async function changeStatusAction(_prev: ActionState, form: FormData): Pr
   if (!parsed.success) return { message: "That status change isn't allowed." };
   try {
     const boss = await getBoss();
-    await changeOrderStatus(db, (tx, job) => enqueueEmail(boss, job, tx), parsed.data, admin);
+    const gateway = getGateway();
+    await changeOrderStatus(
+      db,
+      (tx, job) => enqueueEmail(boss, job, tx),
+      parsed.data,
+      admin,
+      gateway ? (pi, key) => gateway.refund(pi, key) : undefined,
+    );
   } catch (err) {
     if (err instanceof OrderActionError) {
       refresh();

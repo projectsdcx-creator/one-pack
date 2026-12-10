@@ -115,7 +115,7 @@ Do this early in a quiet weekday morning, not on a Friday.
   - the confirmation email arrives (check spam too);
   - the print files render;
   - the `/order/…` page shows the order.
-- [ ] Refund both orders in the Stripe Dashboard and mark them Refunded in admin.
+- [ ] Refund both orders from admin (**Refund through Stripe** on the order). Check the Stripe Dashboard shows each refund once and the customer gets the refund email.
 - [ ] Sentry shows no new issues from the test orders. Plausible shows the visits.
 
 ## 6. Monitoring

@@ -116,6 +116,50 @@ describe.skipIf(!url)("order workflow (database)", () => {
     expect(sent.at(-1)).toEqual({ kind: "order-status", orderId: o.id, status: "CANCELLED" });
   });
 
+  it("refunds through Stripe once when the owner marks an order Refunded", async () => {
+    const o = await order();
+    await db.order.update({ where: { id: o.id }, data: { stripePaymentIntentId: `pi_test_${o.id}` } });
+    const calls: [string, string][] = [];
+    const refund = async (pi: string, key: string) => {
+      calls.push([pi, key]);
+      return { id: "re_test_1" };
+    };
+    await changeOrderStatus(db, enqueue, { orderId: o.id, from: "PAID", to: "REFUNDED" }, owner, refund);
+    expect(calls).toEqual([[`pi_test_${o.id}`, `refund-${o.id}`]]);
+    expect(await db.order.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
+      status: "REFUNDED",
+      stripeRefundId: "re_test_1",
+    });
+    expect(sent.at(-1)).toEqual({ kind: "order-status", orderId: o.id, status: "REFUNDED" });
+    const entry = await db.auditLog.findFirstOrThrow({
+      where: { entityId: o.id, action: "order.status_changed" },
+    });
+    expect(entry.data).toMatchObject({ to: "REFUNDED", refundId: "re_test_1" });
+  });
+
+  it("leaves the order unchanged when Stripe refuses the refund or there's no payment", async () => {
+    const o = await order();
+    await expect(
+      changeOrderStatus(db, enqueue, { orderId: o.id, from: "PAID", to: "REFUNDED" }, owner, async () => ({
+        id: "re_never",
+      })),
+    ).rejects.toMatchObject({ code: "REFUND_FAILED" });
+
+    await db.order.update({ where: { id: o.id }, data: { stripePaymentIntentId: `pi_test_${o.id}` } });
+    await expect(
+      changeOrderStatus(db, enqueue, { orderId: o.id, from: "PAID", to: "REFUNDED" }, owner, async () => {
+        throw new Error("Charge is disputed.");
+      }),
+    ).rejects.toMatchObject({
+      code: "REFUND_FAILED",
+      message: expect.stringContaining("Charge is disputed."),
+    });
+    expect(await db.order.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
+      status: "PAID",
+      stripeRefundId: null,
+    });
+  });
+
   it("groups open orders on the board and finds orders by number, name or email", async () => {
     const o = await order();
     await setInternalNote(db, o.id, "  Gift wrap  ", owner.id);

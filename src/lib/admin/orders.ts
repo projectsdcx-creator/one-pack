@@ -40,7 +40,7 @@ export function nextStatuses(
 
 export class OrderActionError extends Error {
   constructor(
-    readonly code: "NOT_FOUND" | "NOT_ALLOWED" | "STALE",
+    readonly code: "NOT_FOUND" | "NOT_ALLOWED" | "STALE" | "REFUND_FAILED",
     message: string,
   ) {
     super(message);
@@ -48,6 +48,8 @@ export class OrderActionError extends Error {
 }
 
 export type EnqueueEmail = (tx: Tx, job: EmailJob) => Promise<void>;
+/** Sends the money back (Stripe in production) and returns the refund id. */
+export type RefundPayment = (paymentIntentId: string, idempotencyKey: string) => Promise<{ id: string }>;
 
 /**
  * Move an order to a new status. `from` is the status the staff member saw: if someone
@@ -59,10 +61,11 @@ export async function changeOrderStatus(
   enqueue: EnqueueEmail,
   input: { orderId: string; from: OrderStatus; to: OrderStatus; trackingNumber?: string | null },
   actor: { id: string; role: AdminRole },
+  refund?: RefundPayment,
 ): Promise<void> {
   const order = await db.order.findUnique({
     where: { id: input.orderId },
-    select: { id: true, status: true, fulfilment: true },
+    select: { id: true, status: true, fulfilment: true, stripePaymentIntentId: true, stripeRefundId: true },
   });
   if (!order) throw new OrderActionError("NOT_FOUND", "Order not found.");
   if (order.status !== input.from) {
@@ -76,10 +79,32 @@ export async function changeOrderStatus(
   }
   const tracking = input.to === "SHIPPED" ? input.trackingNumber?.trim() || null : undefined;
 
+  // Refunded means the money went back: refund through Stripe before the status changes.
+  // The idempotency key makes a repeat (double click, retry) refund only once.
+  let refundId: string | undefined;
+  if (input.to === "REFUNDED" && !order.stripeRefundId) {
+    if (!order.stripePaymentIntentId || !refund) {
+      throw new OrderActionError("REFUND_FAILED", "This order has no Stripe payment to refund.");
+    }
+    try {
+      refundId = (await refund(order.stripePaymentIntentId, `refund-${order.id}`)).id;
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      throw new OrderActionError(
+        "REFUND_FAILED",
+        `Stripe didn't refund the payment, so the order wasn't changed. Stripe said: ${reason}`,
+      );
+    }
+  }
+
   await db.$transaction(async (tx) => {
     const moved = await tx.order.updateMany({
       where: { id: order.id, status: input.from },
-      data: { status: input.to, ...(tracking !== undefined ? { trackingNumber: tracking } : {}) },
+      data: {
+        status: input.to,
+        ...(tracking !== undefined ? { trackingNumber: tracking } : {}),
+        ...(refundId ? { stripeRefundId: refundId } : {}),
+      },
     });
     if (moved.count === 0) {
       throw new OrderActionError(
@@ -91,6 +116,7 @@ export async function changeOrderStatus(
       from: input.from,
       to: input.to,
       ...(tracking ? { trackingNumber: tracking } : {}),
+      ...(refundId ? { refundId } : {}),
     });
     const emailStatus = STATUS_EMAILS.find((s) => s === input.to);
     if (emailStatus) await enqueue(tx, { kind: "order-status", orderId: order.id, status: emailStatus });

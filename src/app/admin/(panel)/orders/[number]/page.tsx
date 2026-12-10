@@ -191,6 +191,7 @@ async function Detail({ params }: Pick<Props, "params">) {
                 {copy.tracking}: {order.trackingNumber}
               </p>
             )}
+            {order.stripeRefundId && <p className="mt-1 text-sm">{copy.refunded(order.stripeRefundId)}</p>}
           </section>
 
           <NoteForm orderId={order.id} note={order.internalNote} />

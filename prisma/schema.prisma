@@ -376,6 +376,8 @@ model Order {
   status                OrderStatus @default(PAID)
   checkoutAttemptId     String?     @unique
   stripePaymentIntentId String?     @unique
+  /// Set when staff mark the order Refunded and the money went back through Stripe.
+  stripeRefundId        String?
 
   email          String
   name           String

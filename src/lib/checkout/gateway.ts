@@ -7,6 +7,8 @@ import type { SessionParams } from "./stripe-params";
 export interface PaymentGateway {
   readonly driver: "stripe" | "fake";
   createSession(params: SessionParams, idempotencyKey: string): Promise<{ id: string; url: string }>;
+  /** Refund what is left of a payment. Safe to repeat: an already refunded payment is not an error. */
+  refund(paymentIntentId: string, idempotencyKey: string): Promise<{ id: string }>;
 }
 
 class StripeGateway implements PaymentGateway {
@@ -24,6 +26,22 @@ class StripeGateway implements PaymentGateway {
     if (!session.url) throw new Error("Stripe returned no checkout URL");
     return { id: session.id, url: session.url };
   }
+  async refund(paymentIntentId: string, idempotencyKey: string) {
+    try {
+      const refund = await this.stripe.refunds.create(
+        { payment_intent: paymentIntentId, reason: "requested_by_customer" },
+        { idempotencyKey },
+      );
+      return { id: refund.id };
+    } catch (err) {
+      // Refunded in the Stripe Dashboard already: use that refund.
+      if (err instanceof Stripe.errors.StripeError && err.code === "charge_already_refunded") {
+        const list = await this.stripe.refunds.list({ payment_intent: paymentIntentId, limit: 1 });
+        return { id: list.data[0]?.id ?? "already_refunded" };
+      }
+      throw err;
+    }
+  }
 }
 
 /**
@@ -35,6 +53,9 @@ class FakeGateway implements PaymentGateway {
   async createSession() {
     const id = `cs_fake_${randomBytes(12).toString("hex")}`;
     return { id, url: `/order/confirm?session_id=${id}` };
+  }
+  async refund() {
+    return { id: `re_fake_${randomBytes(12).toString("hex")}` };
   }
 }
 
