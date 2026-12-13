@@ -16,7 +16,7 @@ export function withQuery(path: string, query: Record<string, string | number | 
 }
 
 const chip =
-  "inline-flex h-9 items-center rounded-full border border-border-strong px-4 text-sm font-semibold text-primary hover:bg-primary-soft aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-fg";
+  "inline-flex h-9 items-center rounded-control border border-border-strong px-4 text-sm font-semibold text-primary hover:bg-primary-soft aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-fg";
 
 /** Links rather than a form: works without JavaScript and every state has a URL. */
 export function FilterChips({
@@ -82,7 +82,7 @@ export function Pagination({
   query: Record<string, string | undefined>;
 }) {
   if (pageCount <= 1) return null;
-  const link = "rounded-full px-4 py-2 font-semibold text-primary hover:bg-primary-soft";
+  const link = "rounded-control px-4 py-2 font-semibold text-primary hover:bg-primary-soft";
   return (
     <nav aria-label={t.catalogue.pagination} className="mt-10 flex items-center justify-center gap-4">
       {page > 1 ? (

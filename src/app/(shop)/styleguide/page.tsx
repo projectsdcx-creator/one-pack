@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { ProductCard } from "@/components/product-card";
 import { Alert } from "@/components/ui/alert";
+import { Headline } from "@/components/brand/headline";
+import { Logo } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/badge";
+import { Band, type BandTone } from "@/components/ui/band";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ColourSwatches } from "@/components/ui/colour-swatches";
 import { Container } from "@/components/ui/container";
@@ -28,6 +31,11 @@ const colourTokens = [
   "primary-hover",
   "primary-fg",
   "primary-soft",
+  "footer",
+  "red",
+  "orange",
+  "yellow",
+  "peach",
   "success",
   "success-soft",
   "warning",
@@ -35,7 +43,10 @@ const colourTokens = [
   "danger",
   "danger-soft",
   "focus",
+  "focus-on-dark",
 ];
+
+const bandTones: BandTone[] = ["cream", "off", "sand", "peach", "red", "green"];
 
 // Sample data only; the real garment colours come from the database.
 const garmentColours = [
@@ -68,8 +79,8 @@ async function StyleGuide() {
       <header>
         <h1 className="text-4xl">Style guide</h1>
         <p className="text-fg-muted mt-2">
-          Tokens and components for the OnePac shop. Values are provisional until the brand colours and fonts
-          are confirmed.
+          Tokens and components for the OnePac shop, from OnePac&apos;s client demo: DM Sans, Space Grotesk
+          and DM Serif Display; cream, off-white and sand bands; dark green; square corners.
         </p>
       </header>
 
@@ -88,14 +99,26 @@ async function StyleGuide() {
         </ul>
       </Section>
 
+      <Section title="Logo">
+        <div className="flex flex-wrap items-center gap-10">
+          <Logo />
+          <span className="on-dark bg-footer p-6">
+            <Logo className="text-primary-fg" />
+          </span>
+        </div>
+      </Section>
+
       <Section title="Typography">
-        <div className="flex flex-col gap-3">
-          <p className="font-display text-primary text-5xl">Print your story</p>
-          <p className="font-display text-primary text-3xl">Wear your story</p>
-          <p className="text-xl font-semibold">Section heading in the body font</p>
+        <div className="flex flex-col gap-5">
+          <p className="kicker text-fg-muted">Kicker · Space Grotesk 700, 10 px, tracking 0.19em</p>
+          <Headline as="h2" text={{ before: "Wear", accent: "your", after: "story" }} className="text-7xl" />
+          <p className="font-display text-primary text-5xl font-bold tracking-[-0.065em]">
+            Heading two, Space Grotesk
+          </p>
+          <p className="font-display text-primary text-2xl font-bold">Heading three, normal tracking</p>
           <p className="max-w-prose">
-            Body text. Every T-shirt is printed on demand in our Zürich studio, so nothing is made until you
-            order it.
+            Body text in DM Sans. Every T-shirt is printed on demand in our Zürich studio, so nothing is made
+            until you order it.
           </p>
           <p className="text-fg-muted text-sm">Small, muted text for hints and secondary details.</p>
         </div>
@@ -112,6 +135,9 @@ async function StyleGuide() {
             Link styled as button
           </ButtonLink>
         </div>
+        <p className="text-fg-muted mt-3 text-sm">
+          Primary and secondary buttons end in ↗; the small admin size doesn&apos;t.
+        </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button size="sm">Small</Button>
           <Button size="md">Medium</Button>
@@ -125,6 +151,7 @@ async function StyleGuide() {
           <Price rappen={3500} from />
           <Badge>Neutral</Badge>
           <Badge tone="brand">New</Badge>
+          <Badge tone="brand">Bestseller</Badge>
           <Badge tone="success">Paid</Badge>
           <Badge tone="warning">Low DPI</Badge>
           <Badge tone="danger">Cancelled</Badge>
@@ -169,6 +196,21 @@ async function StyleGuide() {
           <Checkbox name="terms" label="I accept the terms and conditions." />
           <ColourSwatches name="colour" legend="Colour" colours={garmentColours} defaultValue="BLACK" />
         </form>
+      </Section>
+
+      <Section title="Section bands">
+        <p className="text-fg-muted mb-4 text-sm">
+          Pages alternate cream, off-white and sand. Peach is for calls to action, red closes the home page,
+          green for dark sections. About 110 px of vertical space on desktop.
+        </p>
+        <div className="border-border flex flex-col border">
+          {bandTones.map((tone) => (
+            <Band key={tone} tone={tone} className="!py-8" aria-label={`${tone} band`}>
+              <p className="kicker">{tone}</p>
+              <p className="font-display mt-2 text-2xl font-bold">Wear your story</p>
+            </Band>
+          ))}
+        </div>
       </Section>
 
       <Section title="Product cards">

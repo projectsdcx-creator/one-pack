@@ -31,7 +31,7 @@ export function MobileNav() {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
-        className="text-primary hover:bg-primary-soft inline-flex size-11 items-center justify-center rounded-full"
+        className="text-primary hover:bg-primary-soft inline-flex size-11 items-center justify-center"
       >
         <span className="sr-only">{open ? t.a11y.closeMenu : t.a11y.openMenu}</span>
         <svg
@@ -49,7 +49,7 @@ export function MobileNav() {
         id={menuId}
         aria-label={t.a11y.mainNav}
         hidden={!open}
-        className="border-border bg-bg shadow-card absolute inset-x-0 top-full border-b"
+        className="border-border bg-bg absolute inset-x-0 top-full z-30 border-b"
       >
         <ul className="flex flex-col px-4 py-2">
           {mainNav.map((item) => (
@@ -58,7 +58,7 @@ export function MobileNav() {
                 href={item.href}
                 // Close after choosing a page. (No usePathname: it would make every dynamic route wait for request data.)
                 onClick={() => setOpen(false)}
-                className="text-primary block py-3 text-lg font-semibold"
+                className="text-primary block py-3 text-sm font-bold tracking-[0.08em] uppercase"
               >
                 {item.label}
               </Link>

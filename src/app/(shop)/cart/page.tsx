@@ -136,7 +136,7 @@ function DeliveryForm({
   countries: { code: string; name: string }[];
 }) {
   return (
-    <section aria-labelledby="delivery-heading" className="rounded-card bg-surface shadow-card p-4">
+    <section aria-labelledby="delivery-heading" className="rounded-card border-border bg-surface border p-4">
       <h2 id="delivery-heading" className="text-xl">
         {t.cart.delivery}
       </h2>
@@ -199,7 +199,7 @@ function Summary({ cart }: { cart: PricedCart }) {
   return (
     <aside
       aria-labelledby="summary-heading"
-      className="rounded-card bg-surface shadow-card h-fit p-4 lg:sticky lg:top-4"
+      className="rounded-card border-border bg-surface h-fit border p-4 lg:sticky lg:top-4"
     >
       <h2 id="summary-heading" className="text-xl">
         {t.cart.summary}

@@ -277,3 +277,21 @@ Layout shift is 0 on every page. One run of `/shop/t-shirt` showed 1.7 s of bloc
 - **The import leaves admin additions alone.** It matches designs by slug and images by old-shop URL; admin photos are marked `admin-upload:`.
 - **"Refund through Stripe" replaces "Mark refunded".** When the owner moves an order to Refunded, the server refunds what is left of the payment through Stripe first, with the idempotency key `refund-<order id>`, so a double click refunds once. If Stripe refuses, the order isn't changed and the admin shows Stripe's reason. A payment already refunded in the Dashboard counts as refunded. The refund id is stored on the order and in the audit log. Partial refunds stay in the Stripe Dashboard, without changing the status.
 - **Staff management stays a command** (`pnpm admin:invite`); a staff page was offered and not wanted.
+
+## 2026-12-13: OnePac's real brand, from the client demo
+
+The provisional design values are replaced by the ones in OnePac's demo (onepac-creative-studio, read in the browser on 13 Dec 2026). Tokens live only in `src/app/globals.css`, fonts in `src/app/layout.tsx`.
+
+- **Type:** DM Sans 400–700 for body text; Space Grotesk 700 for headings (h1 −0.095em, h2 −0.065em, h3 normal); DM Serif Display italic for one emphasised word in big headlines (`PRINT <em>your</em> STORY.`, the `Headline` component). Kickers: Space Grotesk 700, 10 px, uppercase, 0.19em (`kicker` utility).
+- **Colours:** cream `#f7f3e9` page, off-white `#fffdf7` surfaces, sand `#ece5d4`, line `#ddd8ca`, ink `#1e2921`, green `#133e2d` / `#285e43`, footer green `#163c2c`; accents red `#c45235`, orange `#df7443`, yellow `#f4b831`, peach `#edcf9f`.
+- **Accessibility adjustments to the demo:**
+  - Muted text is `#5c6559` (5.5:1 on cream), not the demo's `#77796c` (4.0:1, below AA).
+  - Only white text goes on red: 4.56:1. Cream on red is 4.12:1, below AA for small text. The red closing band and its headline are white.
+  - Orange is decoration only (2.8:1 on cream).
+  - Form-control borders are `#7f7b6d`, so they reach 3:1 on every light band.
+  - **Focus ring:** no single colour reaches 3:1 on both the peach band and dark green. Light areas use an ink ring; dark areas (the `on-dark` utility: top strip, green bands, footer) use a yellow ring. Same 3 px outline, 2 px offset.
+  - `tokens.test.ts` checks all 35 pairs.
+- **Shape:** square corners everywhere (radius 0) and no card shadows; cards get a 1 px line border instead. Garment colour swatches stay round, since they show fabric colours, not controls.
+- **Buttons:** dark green, white DM Sans 700 at 11–12 px with a trailing ↗; secondary is a text link with the arrow. The arrow is `aria-hidden`, so accessible names don't change. Button text is uppercase with 0.08em tracking to match the kickers and the top strip (our reading of the demo). The small admin size has no arrow.
+- **Layout:** a dark green top strip ("A little more you. A lot more colour." / "Creative printing · Switzerland") inside the `<header>` landmark. The logo is ONE●PAC with PRINT YOUR STORY underneath. Sections are `Band`s, about 110 px of vertical space on desktop. The home page runs cream → off-white → sand → peach call to action → red closing band, then the dark green footer.
+- **Not restyled:** the staff admin keeps its plain look (it uses the new fonts and colours, but its pill buttons stay).

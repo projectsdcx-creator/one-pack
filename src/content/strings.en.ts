@@ -9,6 +9,8 @@ export const en = {
     name: "ONE·PAC",
     tagline: "Print your story",
     taglineAlt: "Wear your story",
+    strip: "A little more you. A lot more colour.",
+    stripRight: "Creative printing · Switzerland",
   },
   a11y: {
     skipToContent: "Skip to content",
@@ -25,7 +27,9 @@ export const en = {
     cart: "Cart",
   },
   home: {
-    heroTitle: "Print your story",
+    heroKicker: "Print on demand · Zürich",
+    // Rendered as PRINT <em>your</em> STORY. (one word in the accent serif)
+    heroTitle: { before: "Print", accent: "your", after: "story" },
     heroBody: "Pick a design or create your own in our 3D studio. Printed on demand in Zürich.",
     ctaStudio: "Design your own",
     ctaShop: "Shop designs",
@@ -559,6 +563,12 @@ export const en = {
     viewAll: "View all designs",
     studioTitle: "Your idea, your shirt",
     studioBody: "Upload a logo or photo, add text, and see it on a T-shirt in 3D before you order.",
+    newestKicker: "Fresh from the studio",
+    themesKicker: "Find your style",
+    studioKicker: "3D design studio",
+    closingKicker: "Printed on demand in Zürich",
+    // Rendered as WEAR <em>your</em> STORY.
+    closingTitle: { before: "Wear", accent: "your", after: "story" },
   },
   pages: {
     about: {

@@ -18,11 +18,12 @@ const legal = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-primary text-primary-fg mt-16">
-      <Container className="grid gap-8 py-12 sm:grid-cols-3">
+    // A page that ends in a coloured band (data-band-last) runs straight into the footer.
+    <footer className="on-dark bg-footer text-primary-fg mt-16 [main:has([data-band-last])+&]:mt-0">
+      <Container className="grid gap-10 py-16 sm:grid-cols-3 lg:py-20">
         <div>
           <Logo className="text-primary-fg" />
-          <p className="mt-2">{t.brand.taglineAlt}</p>
+          <p className="font-accent mt-4 text-2xl italic">{t.brand.taglineAlt}</p>
           <address className="mt-4 text-sm not-italic opacity-90">{t.footer.address}</address>
         </div>
         <FooterNav heading={t.footer.helpHeading} links={help} />
@@ -35,7 +36,7 @@ export function SiteFooter() {
 function FooterNav({ heading, links }: { heading: string; links: { href: string; label: string }[] }) {
   return (
     <nav aria-label={heading}>
-      <h2 className="text-primary-fg font-sans text-sm font-semibold tracking-wide uppercase">{heading}</h2>
+      <h2 className="kicker text-primary-fg">{heading}</h2>
       <ul className="mt-3 flex flex-col gap-2">
         {links.map((l) => (
           <li key={l.href}>

@@ -17,16 +17,29 @@ function token(name: string): string {
 
 // [foreground, background, minimum ratio]
 const pairs: [string, string, number][] = [
+  // Text on the cream, off-white and sand bands.
   ["fg", "bg", AA_TEXT],
   ["fg", "surface", AA_TEXT],
   ["fg", "surface-muted", AA_TEXT],
   ["fg-muted", "bg", AA_TEXT],
   ["fg-muted", "surface", AA_TEXT],
+  ["fg-muted", "surface-muted", AA_TEXT],
   ["primary", "bg", AA_TEXT],
   ["primary", "surface", AA_TEXT],
+  ["primary", "surface-muted", AA_TEXT],
   ["primary", "primary-soft", AA_TEXT],
+  // Peach call-to-action band and yellow badges.
+  ["fg", "peach", AA_TEXT],
+  ["primary", "peach", AA_TEXT],
+  ["fg", "yellow", AA_TEXT],
+  // Dark green: buttons, top strip, green bands, footer.
   ["primary-fg", "primary", AA_TEXT],
   ["primary-fg", "primary-hover", AA_TEXT],
+  ["primary-fg", "footer", AA_TEXT],
+  ["bg", "primary", AA_TEXT],
+  // Red closing band: white text only (4.56:1).
+  ["primary-fg", "red", AA_TEXT],
+  // Status colours.
   ["success", "success-soft", AA_TEXT],
   ["warning", "warning-soft", AA_TEXT],
   ["danger", "danger-soft", AA_TEXT],
@@ -35,9 +48,16 @@ const pairs: [string, string, number][] = [
   // Non-text: control borders and the focus ring need 3:1.
   ["border-strong", "bg", AA_LARGE],
   ["border-strong", "surface", AA_LARGE],
+  ["border-strong", "surface-muted", AA_LARGE],
   ["focus", "bg", AA_LARGE],
   ["focus", "surface", AA_LARGE],
-  ["focus", "primary", AA_LARGE],
+  ["focus", "surface-muted", AA_LARGE],
+  ["focus", "peach", AA_LARGE],
+  ["focus", "yellow", AA_LARGE],
+  ["focus", "red", AA_LARGE],
+  ["focus-on-dark", "primary", AA_LARGE],
+  ["focus-on-dark", "primary-hover", AA_LARGE],
+  ["focus-on-dark", "footer", AA_LARGE],
 ];
 
 describe("design tokens meet WCAG AA", () => {

@@ -7,7 +7,7 @@ export function CartLink({ count }: { count: number }) {
     <Link
       href="/cart"
       aria-label={t.cart.linkLabel(count)}
-      className="text-primary hover:bg-primary-soft relative inline-flex size-11 items-center justify-center rounded-full"
+      className="text-primary hover:bg-primary-soft relative inline-flex size-11 items-center justify-center"
     >
       <svg
         aria-hidden="true"
@@ -23,7 +23,7 @@ export function CartLink({ count }: { count: number }) {
       {count > 0 && (
         <span
           aria-hidden="true"
-          className="bg-primary text-primary-fg absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold"
+          className="bg-primary text-primary-fg absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center px-1 text-xs font-bold"
         >
           {count > 99 ? "99+" : count}
         </span>

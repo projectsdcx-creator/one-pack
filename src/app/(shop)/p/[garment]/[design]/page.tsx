@@ -104,7 +104,7 @@ async function Product({ params }: Pick<Props, "params">) {
                 <li key={g.slug}>
                   <Link
                     href={g.href}
-                    className="border-border-strong text-primary hover:bg-primary-soft inline-flex h-10 items-center rounded-full border px-4 font-semibold"
+                    className="border-border-strong text-primary hover:bg-primary-soft rounded-control inline-flex h-10 items-center border px-4 font-semibold"
                   >
                     {g.name}
                   </Link>

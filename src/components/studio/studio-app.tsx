@@ -236,7 +236,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
           <div
             role="tablist"
             aria-label={t.studio.sideTabs}
-            className="bg-surface-muted inline-flex rounded-full p-1"
+            className="bg-surface-muted rounded-control inline-flex p-1"
           >
             {SIDES.map((s) => (
               <button
@@ -246,7 +246,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
                 aria-selected={studio.side === s}
                 onClick={() => studio.setSide(s)}
                 className={cn(
-                  "text-primary h-10 rounded-full px-5 font-semibold",
+                  "text-primary rounded-control h-10 px-5 font-semibold",
                   studio.side === s && "bg-primary text-primary-fg",
                 )}
               >
@@ -351,7 +351,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
 
       {/* ── Tools ── */}
       <aside className="flex flex-col gap-6">
-        <section aria-labelledby="add-heading" className="rounded-card bg-surface shadow-card p-4">
+        <section aria-labelledby="add-heading" className="rounded-card border-border bg-surface border p-4">
           <h2 id="add-heading" className="text-xl">
             {t.studio.add}
           </h2>
@@ -419,7 +419,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
 
         <PropertiesPanel layer={studio.selected} studio={studio} fonts={fonts} garmentHex={garmentHex} />
 
-        <section aria-labelledby="price-heading" className="rounded-card bg-surface shadow-card p-4">
+        <section aria-labelledby="price-heading" className="rounded-card border-border bg-surface border p-4">
           <h2 id="price-heading" className="text-xl">
             {t.studio.priceTitle}
           </h2>
@@ -518,7 +518,7 @@ function LayersPanel({
   uploads: Record<string, "uploading" | "failed">;
 }) {
   return (
-    <section aria-labelledby="layers-heading" className="rounded-card bg-surface shadow-card p-4">
+    <section aria-labelledby="layers-heading" className="rounded-card border-border bg-surface border p-4">
       <h2 id="layers-heading" className="text-xl">
         {t.studio.layers}
       </h2>
@@ -615,7 +615,7 @@ function PropertiesPanel({
     [layer, garmentHex],
   );
   return (
-    <section aria-labelledby="props-heading" className="rounded-card bg-surface shadow-card p-4">
+    <section aria-labelledby="props-heading" className="rounded-card border-border bg-surface border p-4">
       <h2 id="props-heading" className="text-xl">
         {t.studio.properties}
       </h2>

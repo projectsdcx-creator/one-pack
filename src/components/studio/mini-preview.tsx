@@ -46,7 +46,7 @@ export function MiniPreview({
       onClick={onOpen}
       aria-label={t.studio.backToEditor(sideName)}
       data-testid="studio-mini-preview"
-      className="rounded-card border-border bg-surface shadow-card fixed right-2 z-40 flex w-20 flex-col items-center gap-1 border p-1.5 lg:hidden"
+      className="rounded-card border-border bg-surface fixed right-2 z-40 flex w-20 flex-col items-center gap-1 border p-1.5 lg:hidden"
       style={{ top: "max(0.75rem, env(safe-area-inset-top))" }}
     >
       <span

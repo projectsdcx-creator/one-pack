@@ -33,7 +33,7 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
       <p className="sr-only">{t.catalogue.loading}</p>
       <ul aria-hidden="true" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: count }, (_, i) => (
-          <li key={i} className="rounded-card bg-surface shadow-card overflow-hidden">
+          <li key={i} className="rounded-card border-border bg-surface overflow-hidden border">
             <div className="bg-surface-muted aspect-square animate-pulse" />
             <div className="space-y-2 p-4">
               <div className="bg-surface-muted h-4 w-3/4 rounded" />

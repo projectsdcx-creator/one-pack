@@ -28,7 +28,7 @@ export function ProductCard({
   priority,
 }: ProductCardProps) {
   return (
-    <article className="group rounded-card bg-surface shadow-card hover:shadow-card-hover relative flex h-full flex-col overflow-hidden transition-shadow">
+    <article className="group rounded-card border-border bg-surface hover:border-primary relative flex h-full flex-col overflow-hidden border transition-colors">
       <div className="bg-surface-muted relative aspect-square overflow-hidden">
         {image ? (
           <CatalogueImg

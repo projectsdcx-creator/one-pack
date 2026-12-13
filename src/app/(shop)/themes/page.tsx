@@ -36,7 +36,7 @@ export async function ThemeList() {
         <li key={th.slug}>
           <Link
             href={`/themes/${th.slug}`}
-            className="rounded-card bg-primary text-primary-fg shadow-card hover:shadow-card-hover flex h-full flex-col justify-between gap-6 p-6 transition-shadow"
+            className="rounded-card bg-primary text-primary-fg hover:bg-primary-hover flex h-full flex-col justify-between gap-6 p-6 transition-colors transition-shadow"
           >
             <span className="font-display text-2xl">{th.name}</span>
             <span className="text-sm opacity-90">{t.catalogue.themeDesigns(th.designCount)}</span>
