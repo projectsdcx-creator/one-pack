@@ -295,3 +295,14 @@ The provisional design values are replaced by the ones in OnePac's demo (onepac-
 - **Buttons:** dark green, white DM Sans 700 at 11–12 px with a trailing ↗; secondary is a text link with the arrow. The arrow is `aria-hidden`, so accessible names don't change. Button text is uppercase with 0.08em tracking to match the kickers and the top strip (our reading of the demo). The small admin size has no arrow.
 - **Layout:** a dark green top strip ("A little more you. A lot more colour." / "Creative printing · Switzerland") inside the `<header>` landmark. The logo is ONE●PAC with PRINT YOUR STORY underneath. Sections are `Band`s, about 110 px of vertical space on desktop. The home page runs cream → off-white → sand → peach call to action → red closing band, then the dark green footer.
 - **Not restyled:** the staff admin keeps its plain look (it uses the new fonts and colours, but its pill buttons stay).
+
+## 2026-12-22: Hosting moves to Oracle Cloud Always Free (Ampere A1)
+
+Replaces Hostinger KVM 1, at Pikfusion's request.
+
+- **Server:** Ampere A1, 2 OCPU, 12 GB RAM, Ubuntu 24.04, region Zurich. Three times the memory of the KVM 1 for no monthly cost. The account is upgraded to Pay As You Go, which keeps Always Free resources free but stops Oracle reclaiming an "idle" VM, and gives better access to A1 capacity.
+- **ARM64 images.** The build job runs on GitHub's `ubuntu-24.04-arm` runner and pushes `linux/arm64` images; no emulation. sharp, resvg, Prisma, Postgres and Caddy all ship arm64 builds. CI itself stays on x86.
+- **Memory caps raised** for 12 GB: app 3 GB (Node heap 2 GB), Postgres 3 GB (shared_buffers 768 MB), staging app 1.5 GB and DB 1 GB. Production + staging ≈ 9 GB with a migration running.
+- **Firewall in two places.** Oracle's security list and the Ubuntu image's own iptables both block 80/443. `deploy/server-setup.sh` edits iptables (not ufw, which clashes with Oracle's rules) before Docker is installed.
+- **R2 stays** for files and backups: Oracle Object Storage's free tier is 50,000 API requests a month, too few for product images.
+- **Privacy page** now names Oracle (Zurich) as the hosting provider.
