@@ -29,7 +29,9 @@ export default function StudioPage() {
   return (
     <Container className={`py-10 ${archivo.variable} ${bebas.variable} ${marker.variable}`}>
       <Breadcrumbs items={[{ href: "/", label: t.catalogue.home }, { label: t.studio.title }]} />
-      <h1 className="mt-4 text-4xl">{t.studio.title}</h1>
+      <h1 className="mt-4 text-[clamp(2.5rem,5vw,3.75rem)] leading-[0.95] tracking-[-0.065em]">
+        {t.studio.title}
+      </h1>
       <p className="text-fg-muted mt-2 max-w-2xl">{t.studio.intro}</p>
       <div className="mt-8">
         <Suspense fallback={<p className="text-fg-muted py-24 text-center">{t.studio.loading}</p>}>

@@ -131,7 +131,7 @@ async function Design({ params }: Pick<Props, "params">) {
                     <button
                       type="submit"
                       aria-label={`${l.active ? copy.hide : copy.showListing} ${l.garment.name}`}
-                      className="border-border-strong text-primary hover:bg-primary-soft rounded-full border px-3 py-1 font-semibold"
+                      className="border-border-strong text-primary hover:bg-primary-soft rounded-none border px-3 py-1 font-semibold"
                     >
                       {l.active ? copy.hide : copy.showListing}
                     </button>

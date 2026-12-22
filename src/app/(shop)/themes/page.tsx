@@ -17,7 +17,9 @@ export default function ThemesPage() {
   return (
     <Container className="py-10">
       <Breadcrumbs items={[{ href: "/", label: t.catalogue.home }, { label: t.catalogue.themesTitle }]} />
-      <h1 className="mt-4 text-4xl">{t.catalogue.themesTitle}</h1>
+      <h1 className="mt-4 text-[clamp(2.5rem,5vw,3.75rem)] leading-[0.95] tracking-[-0.065em]">
+        {t.catalogue.themesTitle}
+      </h1>
       <p className="text-fg-muted mt-2">{t.catalogue.themesIntro}</p>
       <Suspense fallback={<p className="text-fg-muted mt-8">{t.catalogue.loading}</p>}>
         <ThemeList />

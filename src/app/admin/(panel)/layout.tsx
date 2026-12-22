@@ -42,7 +42,7 @@ async function Panel({ children }: { children: React.ReactNode }) {
                 <li key={n.href}>
                   <Link
                     href={n.href}
-                    className="text-primary hover:bg-primary-soft rounded-full px-3 py-2 text-sm font-semibold"
+                    className="text-primary hover:bg-primary-soft rounded-none px-3 py-2 text-sm font-semibold"
                   >
                     {n.label}
                   </Link>
