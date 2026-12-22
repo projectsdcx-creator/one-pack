@@ -12,6 +12,8 @@
  *
  * Look: a soft room environment for reflections and fill light, a contact shadow under the
  * shirt, and a cotton-jersey material with a knit relief (src/lib/studio/fabric.ts).
+ * Without a graphics chip (WebGL drawn by the CPU) it switches to a light mode: plain
+ * lights, no environment or shadow, no auto-spin, one pixel per CSS pixel.
  *
  * Loaded on /studio only, and only when the browser has WebGL (else the 2D mock-up).
  */
@@ -38,6 +40,7 @@ import { KNIT_TILE, addKnitUv, clothMaterial, printMaterial } from "@/lib/studio
 import type { Side } from "@/lib/studio/geometry";
 import { PRINT_AREA, SHIRT_PATH } from "./mockup";
 import { useInView } from "./use-in-view";
+import { isSoftwareRenderer } from "./webgl";
 
 type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 
@@ -329,11 +332,16 @@ export function Shirt3D({
   captureRef?: RefObject<CaptureSide | null>;
 }) {
   const { textures, refresh } = usePrintTextures(renderSide, renderTick);
+  // A frame of the full look costs ~250 ms on a CPU renderer; spinning would freeze the page.
+  const [lite] = useState(isSoftwareRenderer);
   const controls = useRef<OrbitControlsImpl | null>(null);
   const [view, setView] = useState<{ name: View; seq: number } | null>(null);
   // Spin by default, unless the visitor asked for less motion.
   const [spin, setSpin] = useState(
-    () => typeof window !== "undefined" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+    () =>
+      !lite &&
+      typeof window !== "undefined" &&
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
   );
   const standIn = <StandInShirt colour={colour} textures={textures} />;
   // Spinning redraws every frame: only while the preview is on screen.
@@ -354,15 +362,25 @@ export function Shirt3D({
           camera={{ position: [0, CAMERA_HEIGHT, CAMERA_DISTANCE], fov: 35 }}
           // Tuned so a front-lit shirt renders close to its colour code (Red #B3261E → ~#BC2023).
           scene={{ environmentIntensity: 0.35 }}
-          dpr={[1, 2]}
+          dpr={lite ? 1 : [1, 2]}
           gl={{ preserveDrawingBuffer: true, antialias: true }}
           // The canvas is decorative for assistive tech: the buttons below are the controls.
           aria-hidden
         >
-          <StudioEnvironment />
-          <ambientLight intensity={0.15} />
-          <directionalLight position={[4, 6, 8]} intensity={1.2} />
-          <directionalLight position={[-5, 3, -6]} intensity={0.5} />
+          {lite ? (
+            <>
+              <ambientLight intensity={1.1} />
+              <directionalLight position={[4, 6, 8]} intensity={1.6} />
+              <directionalLight position={[-5, 3, -6]} intensity={0.9} />
+            </>
+          ) : (
+            <>
+              <StudioEnvironment />
+              <ambientLight intensity={0.15} />
+              <directionalLight position={[4, 6, 8]} intensity={1.2} />
+              <directionalLight position={[-5, 3, -6]} intensity={0.5} />
+            </>
+          )}
           <Suspense fallback={null}>
             {modelUrl ? (
               <ModelBoundary fallback={standIn}>
@@ -372,16 +390,18 @@ export function Shirt3D({
               standIn
             )}
             {/* Rendered once, when the model appears: the shirt never moves, only the camera. */}
-            <ContactShadows
-              position={[0, -MODEL_HEIGHT / 2 - 0.08, 0]}
-              opacity={0.32}
-              scale={7}
-              blur={2.6}
-              far={2.5}
-              resolution={256}
-              frames={1}
-              color="#1e2921"
-            />
+            {!lite && (
+              <ContactShadows
+                position={[0, -MODEL_HEIGHT / 2 - 0.08, 0]}
+                opacity={0.32}
+                scale={7}
+                blur={2.6}
+                far={2.5}
+                resolution={256}
+                frames={1}
+                color="#1e2921"
+              />
+            )}
             {/* Inside the Suspense: snapshots become possible only once the model is shown. */}
             {captureRef && <Capturer captureRef={captureRef} refresh={refresh} />}
           </Suspense>
