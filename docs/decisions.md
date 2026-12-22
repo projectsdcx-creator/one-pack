@@ -315,4 +315,3 @@ Replaces Hostinger KVM 1, at Pikfusion's request.
 - **Fabric.** A 64 px knit normal map generated in code (`src/lib/studio/fabric.ts`), box-projected UVs for bodies without them (~2 cm weave on any model), `MeshPhysicalMaterial` with a sheen in the garment's own colour (a white sheen greyed out dark shirts). Prints get the same weave, flatter.
 - **Contact shadow** under the shirt (drei `ContactShadows`, rendered once, since only the camera moves).
 - **Test model fixed.** `e2e/fixtures/glb.ts` had v = 0 at the top of the print panels, which shows prints upside down with a `CanvasTexture` (flipY = true).
-
