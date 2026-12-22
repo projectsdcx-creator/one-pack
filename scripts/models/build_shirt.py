@@ -319,39 +319,66 @@ def pad4(b, fill=b"\x00"):
 
 
 def write_glb(path, parts):
+    """Writes the parts as one GLB, quantized with KHR_mesh_quantization (no decoder needed;
+    three.js reads it natively, and the admin upload check allows it): positions as int16,
+    normals as int8, print UVs as uint16, indices as uint16 when they fit. About half the size
+    of float32 data."""
     bin_chunks, views, accessors, meshes, nodes = [], [], [], [], []
     offset = 0
 
-    def add(data, target):
+    def add(data, target, stride=None):
         nonlocal offset
-        views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(data), "target": target})
+        view = {"buffer": 0, "byteOffset": offset, "byteLength": len(data), "target": target}
+        if stride:
+            view["byteStride"] = stride
+        views.append(view)
         data = pad4(data)
         bin_chunks.append(data)
         offset += len(data)
         return len(views) - 1
 
+    # One quantization box for every part, so they stay aligned: q = (v - centre) / half * 32767,
+    # undone by each node's translation (centre) and uniform scale (half).
+    allv = np.vstack([v for _, v, _, _ in parts])
+    lo, hi = allv.min(axis=0), allv.max(axis=0)
+    centre = (lo + hi) / 2
+    half = float((hi - lo).max() / 2)
+
     for name, v, f, uv in parts:
         n = vertex_normals(v, f)
         attrs = {}
-        bv = add(v.astype("<f4").tobytes(), 34962)
-        accessors.append({"bufferView": bv, "componentType": 5126, "count": len(v), "type": "VEC3",
-                          "min": v.min(axis=0).tolist(), "max": v.max(axis=0).tolist()})
+        q = np.round((v - centre) / half * 32767).astype("<i2")
+        padded = np.zeros((len(q), 4), dtype="<i2")
+        padded[:, :3] = q
+        bv = add(padded.tobytes(), 34962, stride=8)
+        accessors.append({"bufferView": bv, "componentType": 5122, "normalized": True, "count": len(v),
+                          "type": "VEC3", "min": q.min(axis=0).tolist(), "max": q.max(axis=0).tolist()})
         attrs["POSITION"] = len(accessors) - 1
-        bv = add(n.astype("<f4").tobytes(), 34962)
-        accessors.append({"bufferView": bv, "componentType": 5126, "count": len(n), "type": "VEC3"})
+        qn = np.zeros((len(n), 4), dtype="<i1")
+        qn[:, :3] = np.round(n * 127).astype("<i1")
+        bv = add(qn.tobytes(), 34962, stride=4)
+        accessors.append({"bufferView": bv, "componentType": 5120, "normalized": True, "count": len(n),
+                          "type": "VEC3"})
         attrs["NORMAL"] = len(accessors) - 1
         if uv is not None:
-            bv = add(uv.astype("<f4").tobytes(), 34962)
-            accessors.append({"bufferView": bv, "componentType": 5126, "count": len(uv), "type": "VEC2"})
+            quv = np.round(np.clip(uv, 0, 1) * 65535).astype("<u2")
+            bv = add(quv.tobytes(), 34962, stride=4)
+            accessors.append({"bufferView": bv, "componentType": 5123, "normalized": True, "count": len(uv),
+                              "type": "VEC2"})
             attrs["TEXCOORD_0"] = len(accessors) - 1
-        bv = add(f.astype("<u4").ravel().tobytes(), 34963)
-        accessors.append({"bufferView": bv, "componentType": 5125, "count": int(f.size), "type": "SCALAR"})
+        small = len(v) <= 65534
+        bv = add(f.astype("<u2" if small else "<u4").ravel().tobytes(), 34963)
+        accessors.append({"bufferView": bv, "componentType": 5123 if small else 5125, "count": int(f.size),
+                          "type": "SCALAR"})
         meshes.append({"name": name, "primitives": [{"attributes": attrs, "indices": len(accessors) - 1, "material": 0}]})
-        nodes.append({"name": name, "mesh": len(meshes) - 1})
+        nodes.append({"name": name, "mesh": len(meshes) - 1,
+                      "translation": centre.tolist(), "scale": [half, half, half]})
 
     binary = b"".join(bin_chunks)
     gltf = {
         "asset": {"version": "2.0", "generator": "onepac build_shirt.py"},
+        "extensionsUsed": ["KHR_mesh_quantization"],
+        "extensionsRequired": ["KHR_mesh_quantization"],
         "scene": 0,
         "scenes": [{"nodes": list(range(len(nodes)))}],
         "nodes": nodes,

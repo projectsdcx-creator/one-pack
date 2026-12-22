@@ -306,3 +306,13 @@ Replaces Hostinger KVM 1, at Pikfusion's request.
 - **Firewall in two places.** Oracle's security list and the Ubuntu image's own iptables both block 80/443. `deploy/server-setup.sh` edits iptables (not ufw, which clashes with Oracle's rules) before Docker is installed.
 - **R2 stays** for files and backups: Oracle Object Storage's free tier is 50,000 API requests a month, too few for product images.
 - **Privacy page** now names Oracle (Zurich) as the hosting provider.
+
+## 2026-12-23: A more realistic studio preview, and our own shirt model by default
+
+- **Built-in model.** The seed sets the T-shirt's `modelUrl` to `/models/onepac-tshirt.glb` (built by `scripts/models/build_shirt.py`), only while no model has been uploaded. Admin shows it as the model in use; "Use the stand-in shirt again" still works, and an uploaded model replaces it.
+- **Half the download.** The GLB is quantized with `KHR_mesh_quantization` (int16 positions, int8 normals, uint16 UVs and indices): 2.7 MB → 1.35 MB, same mesh to within 0.01 mm. It needs no decoder, three.js reads it natively and the upload check allows it (only Draco/KTX2/meshopt are refused).
+- **Lighting.** three.js's procedural `RoomEnvironment` (no HDR download) as image-based light, plus a weaker key and fill light. Values were tuned by rendering every garment colour and comparing the torso with its colour code (Red `#B3261E` renders ~`#BC2023`; the old lights rendered `#A60917`).
+- **Fabric.** A 64 px knit normal map generated in code (`src/lib/studio/fabric.ts`), box-projected UVs for bodies without them (~2 cm weave on any model), `MeshPhysicalMaterial` with a sheen in the garment's own colour (a white sheen greyed out dark shirts). Prints get the same weave, flatter.
+- **Contact shadow** under the shirt (drei `ContactShadows`, rendered once, since only the camera moves).
+- **Test model fixed.** `e2e/fixtures/glb.ts` had v = 0 at the top of the print panels, which shows prints upside down with a `CanvasTexture` (flipY = true).
+

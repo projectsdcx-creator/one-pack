@@ -21,6 +21,8 @@ interface GarmentSeed {
   basePriceRappen: number;
   studioEnabled: boolean;
   printAreasMm: Partial<Record<PrintSide, [width: number, height: number]>>;
+  /** Built-in studio model, served from public/. Used only while no model has been uploaded. */
+  defaultModelUrl?: string;
 }
 
 // TODO(onepac): confirm per-garment prices. Only T-shirt (49.99) and cap (35.00) are known.
@@ -33,6 +35,8 @@ const garments: GarmentSeed[] = [
     basePriceRappen: 4999,
     studioEnabled: true,
     printAreasMm: { FRONT: [300, 400], BACK: [300, 400] },
+    // Built by scripts/models/build_shirt.py. Replace by uploading OnePac's model in admin.
+    defaultModelUrl: "/models/onepac-tshirt.glb",
   },
   {
     code: "HOODIEF",
@@ -214,6 +218,14 @@ async function main() {
         descriptionTemplate: descriptionTemplate(g.name),
       },
     });
+    if (g.defaultModelUrl) {
+      // Only fills an empty slot: an uploaded model always wins. (If staff chose the stand-in,
+      // re-seeding brings the built-in model back.)
+      await db.garment.updateMany({
+        where: { id: garment.id, modelUrl: null },
+        data: { modelUrl: g.defaultModelUrl },
+      });
+    }
     for (const [side, [widthMm, heightMm]] of Object.entries(g.printAreasMm) as [
       PrintSide,
       [number, number],

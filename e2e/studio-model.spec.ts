@@ -3,14 +3,26 @@ import sharp from "sharp";
 import { buildGlb, shirtParts } from "./fixtures/glb";
 import { signedInStaff, sql } from "./support";
 
-// Changes the T-shirt's model for everyone, so it runs once (desktop) and restores the stand-in.
+// The seed gives the T-shirt the built-in model (prisma/seed.ts).
+const BUILT_IN = "/models/onepac-tshirt.glb";
+
+// Changes the T-shirt's model for everyone, so it runs once (desktop) and restores the built-in one.
 test.afterEach(async ({}, info) => {
   if (info.project.name === "desktop")
-    await sql(`UPDATE "Garment" SET "modelUrl" = NULL WHERE code = 'TSHIRT'`, []);
+    await sql(`UPDATE "Garment" SET "modelUrl" = $1 WHERE code = 'TSHIRT'`, [BUILT_IN]);
+});
+
+test("the T-shirt starts with the built-in model", async ({ request }) => {
+  const res = await request.get(BUILT_IN);
+  expect(res.ok()).toBe(true);
+  const glb = await res.body();
+  expect(glb.readUInt32LE(0)).toBe(0x46546c67); // "glTF"
+  expect(glb.length).toBeLessThan(2 * 1024 * 1024);
 });
 
 test("the owner uploads the T-shirt's 3D model; wrong files are refused", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "changes shared state");
+  await sql(`UPDATE "Garment" SET "modelUrl" = NULL WHERE code = 'TSHIRT'`, []);
   await signedInStaff(page, `owner.model.${Date.now()}@onepac.test`, "Model Owner", "OWNER");
   await page.goto("/admin/garments");
   const tee = page
