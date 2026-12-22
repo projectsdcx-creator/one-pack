@@ -13,6 +13,7 @@
 #   - a reserved public IP attached to it, so the address survives a stop/start
 #
 # Settings (environment variables): NAME (onepac), OCPUS (2), MEM (12), DISK (100),
+# RETRIES (40) and RETRY_WAIT (90 s) while Oracle has no free capacity,
 # COMPARTMENT_OCID (default: the tenancy root).
 set -euo pipefail
 
@@ -83,26 +84,30 @@ if [[ -z $inst ]]; then
     --query 'data[?!contains("display-name", `Minimal`)] | [0].id')
   [[ -n $img ]] || { echo "No Ubuntu 24.04 image for $SHAPE found in this region." >&2; exit 1; }
   ads=$(oci iam availability-domain list -c "$C" --query 'data[].name' --raw-output | tr -d '[]", ' | grep -v '^$')
-  for ad in $ads; do
-    echo "trying $ad"
-    if out=$(oci compute instance launch -c "$C" --availability-domain "$ad" --shape "$SHAPE" \
-      --shape-config "{\"ocpus\":$OCPUS,\"memoryInGBs\":$MEM}" --image-id "$img" --subnet-id "$sub" \
-      --assign-public-ip false --display-name "$NAME" --hostname-label "$NAME" \
-      --boot-volume-size-in-gbs "$DISK" --ssh-authorized-keys-file "$KEY.pub" \
-      --wait-for-state RUNNING --query data.id --raw-output 2>&1); then
-      inst=$(printf '%s\n' "$out" | grep -o 'ocid1\.instance[^" ]*' | tail -1)
-      break
-    fi
-    if grep -qi "capacity" <<<"$out"; then
-      echo "   no A1 capacity in $ad right now"
-    else
-      printf '%s\n' "$out" >&2
-      exit 1
-    fi
+  # Free A1 servers are often taken; Oracle then answers "Out of host capacity" or 429 "Too many
+  # requests". Retry calmly (RETRIES × RETRY_WAIT seconds; one hour by default).
+  for attempt in $(seq 1 "${RETRIES:-40}"); do
+    for ad in $ads; do
+      echo "attempt $attempt: $ad"
+      if out=$(oci compute instance launch -c "$C" --availability-domain "$ad" --shape "$SHAPE" \
+        --shape-config "{\"ocpus\":$OCPUS,\"memoryInGBs\":$MEM}" --image-id "$img" --subnet-id "$sub" \
+        --assign-public-ip false --display-name "$NAME" --hostname-label "$NAME" \
+        --boot-volume-size-in-gbs "$DISK" --ssh-authorized-keys-file "$KEY.pub" \
+        --wait-for-state RUNNING --query data.id --raw-output 2>&1); then
+        inst=$(printf '%s\n' "$out" | grep -o 'ocid1\.instance[^" ]*' | tail -1)
+        break 2
+      fi
+      if grep -qiE "capacity|TooManyRequests|\"status\": 429|InternalError" <<<"$out"; then
+        echo "   Oracle has no free A1 server for us right now"
+      else
+        printf '%s\n' "$out" >&2
+        exit 1
+      fi
+    done
+    sleep "${RETRY_WAIT:-90}"
   done
   if [[ -z $inst ]]; then
-    echo "Oracle has no free A1 capacity in this region at the moment. Run the script again later" >&2
-    echo "(capacity frees up through the day; a Pay As You Go account gets it more easily)." >&2
+    echo "Still no free A1 capacity. Run the script again later; a Pay As You Go account gets it more easily." >&2
     exit 3
   fi
   echo "server created and running"
