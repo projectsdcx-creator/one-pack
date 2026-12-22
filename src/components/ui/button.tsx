@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "light";
 export type ButtonSize = "sm" | "md" | "lg";
 
 // Brand buttons: square, small bold uppercase DM Sans, a trailing ↗ (decorative).
@@ -17,6 +17,8 @@ const variants: Record<ButtonVariant, string> = {
   secondary: "!px-1 bg-transparent text-primary underline-offset-4 hover:underline",
   ghost: "bg-transparent text-primary hover:bg-primary-soft",
   danger: "bg-danger text-white hover:opacity-90",
+  // For the green and red bands.
+  light: "bg-surface text-primary hover:bg-yellow hover:text-fg",
 };
 
 // md/lg are at least 44 px tall for touch targets.
@@ -42,7 +44,8 @@ type StyleProps = {
 };
 
 function withArrow(children: ReactNode, { variant = "primary", size = "md", arrow }: StyleProps) {
-  const show = arrow ?? ((variant === "primary" || variant === "secondary") && size !== "sm");
+  const show =
+    arrow ?? ((variant === "primary" || variant === "secondary" || variant === "light") && size !== "sm");
   if (!show) return children;
   return (
     <>

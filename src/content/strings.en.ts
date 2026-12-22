@@ -27,12 +27,20 @@ export const en = {
     cart: "Cart",
   },
   home: {
-    heroKicker: "Print on demand · Zürich",
-    // Rendered as PRINT <em>your</em> STORY. (one word in the accent serif)
-    heroTitle: { before: "Print", accent: "your", after: "story" },
-    heroBody: "Pick a design or create your own in our 3D studio. Printed on demand in Zürich.",
-    ctaStudio: "Design your own",
-    ctaShop: "Shop designs",
+    // Rendered as WEAR <em>your</em> STORY. (one word in the accent serif)
+    heroTitle: { before: "Wear", accent: "your", after: "story" },
+    heroLine: { before: "Wear", accent: "your", after: "story" },
+    kicker: "Your ideas, out in the world",
+    heroBody:
+      "Your favourite idea, on your favourite thing. Pick a design from the OnePac collection or create your own in our 3D studio. Printed on demand in Zürich.",
+    heroAudience: "For creators, communities and everyday expression",
+    heroBadge: "Made for your ideas",
+    heroTag: "Your idea here",
+    heroArt: "A dark green T-shirt with your story printed on the front",
+    heroCaption: "T-shirt · front print",
+    ctaStudio: "Start designing",
+    ctaShop: "Shop the collection",
+    ctaMake: "Make it yours",
     comingSoon: "Our new shop is on its way.",
   },
   price: {
@@ -558,17 +566,44 @@ export const en = {
     },
   },
   homeSections: {
+    slogans: ["Good ideas", "Better together", "Your style, your way", "Printed in Zürich"],
+    canvasKicker: "Choose your canvas",
+    canvasTitle: { before: "Made for", accent: "your idea" },
+    canvasBody: "From the everyday tee to your next team hoodie. Pick a piece, make it yours.",
+    canvasLink: "Open the design studio",
+    designsCount: (n: number) => `${n} ${n === 1 ? "design" : "designs"}`,
+    stepsKicker: "Creativity, made simple",
+    stepsTitle: "From idea to outfit.",
+    stepsBody: "No design degree needed. Start with an idea and take it from there.",
+    steps: [
+      {
+        title: "Pick your piece",
+        body: "Choose a T-shirt, hoodie, sweatshirt or cap as the canvas for your idea.",
+      },
+      {
+        title: "Make it personal",
+        body: "Upload a logo or photo, add your own text, and see it on the shirt in 3D.",
+      },
+      {
+        title: "Wear your story",
+        body: "We print it on demand in Zürich. Pick it up in the shop or have it delivered.",
+      },
+    ],
+    collectionKicker: "The OnePac collection",
     newest: "New designs",
+    newestBody: "Fresh designs from the OnePac collection, ready to print on your favourite piece.",
+    themesKicker: "Find your theme",
     themes: "Shop by theme",
+    themesBody: "Every design belongs to a story. Start with the one that speaks to you.",
     viewAll: "View all designs",
+    studioKicker: "A little ink. A lot of you.",
     studioTitle: "Your idea, your shirt",
-    studioBody: "Upload a logo or photo, add text, and see it on a T-shirt in 3D before you order.",
-    newestKicker: "Fresh from the studio",
-    themesKicker: "Find your style",
-    studioKicker: "3D design studio",
-    closingKicker: "Printed on demand in Zürich",
-    // Rendered as WEAR <em>your</em> STORY.
-    closingTitle: { before: "Wear", accent: "your", after: "story" },
+    studioBody:
+      "A logo with a story. A message that matters. A design that brings your people together. Upload it, place it, and turn it around in 3D before you order.",
+    manifestoLines: ["Your style.", "Your message.", "Your OnePac."],
+    closingKicker: "Got an idea? We love that.",
+    closingTitle: "Let's make something good.",
+    closingBody: "Your next favourite thing starts with an idea.",
   },
   pages: {
     about: {
