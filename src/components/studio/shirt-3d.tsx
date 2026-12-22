@@ -310,6 +310,12 @@ function Capturer({
   return null;
 }
 
+/** Mounted inside the Suspense with the model: tells the page the shirt is on screen. */
+function Ready({ onReady }: { onReady: () => void }) {
+  useEffect(() => onReady(), [onReady]);
+  return null;
+}
+
 /** Redraws (frameloop "demand") whenever the print textures change. */
 function Redraw({ tick }: { tick: number }) {
   const { invalidate } = useThree();
@@ -347,6 +353,9 @@ export function Shirt3D({
   // Spinning redraws every frame: only while the preview is on screen.
   const box = useRef<HTMLDivElement>(null);
   const onScreen = useInView(box);
+  // data-ready on the preview: the model has loaded and is drawn (tests wait for it).
+  const [ready, setReady] = useState(false);
+  const markReady = useCallback(() => setReady(true), []);
 
   return (
     <div className="flex flex-col gap-3">
@@ -355,6 +364,7 @@ export function Shirt3D({
         role="img"
         aria-label={t.studio.preview3d}
         data-testid="studio-3d"
+        data-ready={ready}
         ref={box}
       >
         <Canvas
@@ -402,6 +412,7 @@ export function Shirt3D({
                 color="#1e2921"
               />
             )}
+            <Ready onReady={markReady} />
             {/* Inside the Suspense: snapshots become possible only once the model is shown. */}
             {captureRef && <Capturer captureRef={captureRef} refresh={refresh} />}
           </Suspense>

@@ -55,6 +55,7 @@ test("the owner uploads the T-shirt's 3D model; wrong files are refused", async 
   await page.locator("#preview-heading").scrollIntoViewIfNeeded();
   const preview = page.getByTestId("studio-3d");
   await expect(preview.locator("canvas")).toBeVisible();
+  await expect(preview).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
   await expect(page.getByText("Stand-in shirt shape")).toHaveCount(0);
   await page
     .getByRole("group", { name: "Show the shirt from" })

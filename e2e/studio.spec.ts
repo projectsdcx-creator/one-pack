@@ -243,6 +243,8 @@ test.describe("3D preview", () => {
     const preview = page.getByTestId("studio-3d");
     await expect(preview).toHaveAccessibleName(/3D preview of your T-shirt/);
     await expect(preview.locator("canvas")).toBeVisible();
+    // The model (about 1.4 MB) is loaded and drawn before colours are checked.
+    await expect(preview).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
     const spin = page.getByRole("button", { name: "Spin" });
     const views = page.getByRole("group", { name: "Show the shirt from" });
     await views.getByRole("button", { name: "Front" }).click();
