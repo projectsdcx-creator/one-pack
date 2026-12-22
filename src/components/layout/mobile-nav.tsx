@@ -31,7 +31,7 @@ export function MobileNav() {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
-        className="text-primary hover:bg-primary-soft inline-flex size-11 items-center justify-center rounded-full"
+        className="text-primary hover:bg-primary-soft inline-flex size-11 items-center justify-center rounded-none"
       >
         <span className="sr-only">{open ? t.a11y.closeMenu : t.a11y.openMenu}</span>
         <svg

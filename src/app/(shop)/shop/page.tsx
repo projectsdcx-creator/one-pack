@@ -22,7 +22,7 @@ export default function ShopPage({ searchParams }: PageProps<"/shop">) {
   return (
     <Container className="py-10">
       <Breadcrumbs items={[{ href: "/", label: t.catalogue.home }, { label: t.catalogue.shopTitle }]} />
-      <h1 className="mt-4 text-4xl">{t.catalogue.shopTitle}</h1>
+      <h1 className="mt-4 text-[clamp(2.5rem,5vw,3.75rem)] leading-[0.95] tracking-[-0.065em]">{t.catalogue.shopTitle}</h1>
       <p className="text-fg-muted mt-2 max-w-2xl">{t.catalogue.shopIntro}</p>
       <Suspense fallback={<ProductGridSkeleton />}>
         <ShopResults searchParams={searchParams} />

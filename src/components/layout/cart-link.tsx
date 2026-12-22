@@ -7,7 +7,7 @@ export function CartLink({ count }: { count: number }) {
     <Link
       href="/cart"
       aria-label={t.cart.linkLabel(count)}
-      className="text-primary hover:bg-primary-soft relative inline-flex size-11 items-center justify-center rounded-full"
+      className="text-primary hover:bg-primary-soft relative inline-flex size-11 items-center justify-center rounded-none"
     >
       <svg
         aria-hidden="true"

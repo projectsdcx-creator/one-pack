@@ -54,7 +54,7 @@ async function ThemeResults({ params, searchParams }: Pick<Props, "params" | "se
           { label: theme.name },
         ]}
       />
-      <h1 className="mt-4 text-4xl">{theme.name}</h1>
+      <h1 className="mt-4 text-[clamp(2.5rem,5vw,3.75rem)] leading-[0.95] tracking-[-0.065em]">{theme.name}</h1>
       {theme.description && <p className="text-fg-muted mt-2 max-w-2xl">{theme.description}</p>}
       <div className="border-border mt-8 flex flex-wrap items-center justify-between gap-2 border-t pt-4">
         <p className="text-fg-muted text-sm" role="status">

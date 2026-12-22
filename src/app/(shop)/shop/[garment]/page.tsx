@@ -53,7 +53,7 @@ async function GarmentResults({ params, searchParams }: Pick<Props, "params" | "
           { label: garment.name },
         ]}
       />
-      <h1 className="mt-4 text-4xl">{garment.name}</h1>
+      <h1 className="mt-4 text-[clamp(2.5rem,5vw,3.75rem)] leading-[0.95] tracking-[-0.065em]">{garment.name}</h1>
       <p className="text-fg-muted mt-2 max-w-2xl">{t.catalogue.garmentIntro(garment.name)}</p>
       <div className="mt-8 flex flex-col gap-4">
         <FilterChips

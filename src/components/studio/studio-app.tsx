@@ -236,7 +236,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
           <div
             role="tablist"
             aria-label={t.studio.sideTabs}
-            className="bg-surface-muted inline-flex rounded-full p-1"
+            className="bg-surface-muted inline-flex rounded-none p-1"
           >
             {SIDES.map((s) => (
               <button
@@ -246,7 +246,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
                 aria-selected={studio.side === s}
                 onClick={() => studio.setSide(s)}
                 className={cn(
-                  "text-primary h-10 rounded-full px-5 font-semibold",
+                  "text-primary h-10 rounded-none px-5 font-semibold",
                   studio.side === s && "bg-primary text-primary-fg",
                 )}
               >

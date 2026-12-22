@@ -18,16 +18,24 @@ const legal = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-primary text-primary-fg mt-16">
-      <Container className="grid gap-8 py-12 sm:grid-cols-3">
+    <footer className="bg-footer text-primary-fg">
+      <Container className="grid gap-10 py-16 sm:grid-cols-[2fr_1fr_1fr] sm:py-20">
         <div>
-          <Logo className="text-primary-fg" />
-          <p className="mt-2">{t.brand.taglineAlt}</p>
-          <address className="mt-4 text-sm not-italic opacity-90">{t.footer.address}</address>
+          <Logo tagline className="text-primary-fg" />
+          <p className="font-display mt-8 max-w-xs text-4xl leading-none font-bold tracking-[-0.06em]">
+            {t.footer.tagline}
+          </p>
+          <address className="mt-6 text-sm not-italic opacity-85">{t.footer.address}</address>
         </div>
         <FooterNav heading={t.footer.helpHeading} links={help} />
         <FooterNav heading={t.footer.legalHeading} links={legal} />
       </Container>
+      <div className="border-primary-fg/15 border-t">
+        <Container className="flex flex-wrap justify-between gap-2 py-5 text-[0.625rem] font-bold tracking-[0.16em] uppercase opacity-85">
+          <p>{t.brand.name} · {t.brand.taglineAlt}</p>
+          <p>{t.topStrip.right}</p>
+        </Container>
+      </div>
     </footer>
   );
 }
@@ -35,11 +43,14 @@ export function SiteFooter() {
 function FooterNav({ heading, links }: { heading: string; links: { href: string; label: string }[] }) {
   return (
     <nav aria-label={heading}>
-      <h2 className="text-primary-fg font-sans text-sm font-semibold tracking-wide uppercase">{heading}</h2>
-      <ul className="mt-3 flex flex-col gap-2">
+      <h2 className="kicker text-accent-yellow">{heading}</h2>
+      <ul className="mt-4 flex flex-col gap-3">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="underline-offset-4 hover:underline">
+            <Link
+              href={l.href}
+              className="decoration-accent-yellow underline decoration-transparent decoration-2 underline-offset-4 hover:decoration-inherit"
+            >
               {l.label}
             </Link>
           </li>

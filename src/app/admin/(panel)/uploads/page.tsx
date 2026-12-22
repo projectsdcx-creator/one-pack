@@ -27,7 +27,7 @@ async function Uploads({ searchParams }: Pick<Props, "searchParams">) {
   const reviewed = (await searchParams).view === "reviewed";
   const uploads = await listUploadsForReview(db, { reviewed });
   const storage = getStorage();
-  const tab = "rounded-full px-4 py-2 text-sm font-semibold";
+  const tab = "rounded-none px-4 py-2 text-sm font-semibold";
   const on = "bg-primary text-primary-fg";
   const off = "text-primary hover:bg-primary-soft";
 

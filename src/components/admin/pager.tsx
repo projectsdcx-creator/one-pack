@@ -21,7 +21,7 @@ export function Pager({
     const s = q.toString();
     return s ? `${base}?${s}` : base;
   };
-  const link = "rounded-full px-3 py-1 font-semibold text-primary hover:bg-primary-soft";
+  const link = "rounded-none px-3 py-1 font-semibold text-primary hover:bg-primary-soft";
   return (
     <nav aria-label={t.admin.pager.label} className="mt-4 flex items-center gap-3 text-sm">
       {page > 1 && (

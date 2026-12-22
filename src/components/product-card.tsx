@@ -28,8 +28,14 @@ export function ProductCard({
   priority,
 }: ProductCardProps) {
   return (
-    <article className="group rounded-card bg-surface shadow-card hover:shadow-card-hover relative flex h-full flex-col overflow-hidden transition-shadow">
+    <article className="group relative flex h-full flex-col">
       <div className="bg-surface-muted relative aspect-square overflow-hidden">
+        <span
+          aria-hidden="true"
+          className="bg-bg text-fg group-hover:bg-primary group-hover:text-primary-fg absolute top-3 right-3 z-10 flex size-8 items-center justify-center text-sm transition-colors"
+        >
+          ↗
+        </span>
         {image ? (
           <CatalogueImg
             image={image}
@@ -43,8 +49,8 @@ export function ProductCard({
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-1 p-4">
-        <h3 className="text-fg font-sans text-base font-semibold">
+      <div className="flex flex-1 flex-col gap-1 pt-3">
+        <h3 className="text-fg text-base font-bold tracking-[-0.02em]">
           <Link href={href} className="after:absolute after:inset-0">
             {title}
           </Link>
@@ -53,7 +59,7 @@ export function ProductCard({
           {garmentName}
           {otherGarmentCount > 0 && <span> · {t.product.moreStyles(otherGarmentCount)}</span>}
         </p>
-        <Price rappen={priceRappen} from={priceFrom} className="text-primary mt-auto pt-2" />
+        <Price rappen={priceRappen} from={priceFrom} className="text-fg mt-auto pt-1" />
       </div>
     </article>
   );

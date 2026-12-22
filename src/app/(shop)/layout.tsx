@@ -9,8 +9,9 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
     <>
       <SkipLink />
       <SiteHeader />
+      {/* Bottom padding keeps content off the footer, except on pages that end in a full-width band (data-flush-footer). */}
       {/* At least a screen tall: the footer starts below the fold, so content streaming in doesn't move it into view. */}
-      <main id="main" tabIndex={-1} className="min-h-svh flex-1 focus:outline-none">
+      <main id="main" tabIndex={-1} className="min-h-svh flex-1 pb-16 focus:outline-none has-[[data-flush-footer]]:pb-0">
         {children}
       </main>
       <SiteFooter />

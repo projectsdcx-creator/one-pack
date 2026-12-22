@@ -4,27 +4,33 @@
  * ONE·PAC design tokens: the only place brand values live.
  * Components use the semantic names below (bg-bg, text-fg, bg-primary, ...), never raw hex.
  *
- * TODO(onepac): values are PROVISIONAL (cream background, dark green, per the brief).
- * Replace them with the exact colours and type from the client demo once we have them.
+ * Values taken from the client demo (onepac-creative-studio.fondmole10.chatgpt.site), read 13 Dec 2026.
  * src/lib/__tests__/tokens.test.ts checks every text/background pair for WCAG AA contrast.
  */
 @theme {
   /* Surfaces */
-  --color-bg: #f6f1e7; /* cream page background */
-  --color-surface: #fbf8f2; /* cards, inputs */
-  --color-surface-muted: #ece4d3; /* image placeholders, subtle fills */
-  --color-border: #d9cfbb;
+  --color-bg: #f7f3e9; /* cream page background */
+  --color-surface: #fffdf7; /* off-white: cards, inputs, alternate section bands */
+  --color-surface-muted: #ece5d4; /* sand */ /* image placeholders, subtle fills */
+  --color-border: #ddd8ca;
   --color-border-strong: #8a8172; /* form controls: 3:1 against bg for non-text contrast */
 
   /* Text */
-  --color-fg: #1a1a1a;
-  --color-fg-muted: #5a564e;
+  --color-fg: #1e2921; /* ink: green-black */
+  --color-fg-muted: #5c6559; /* not the demo's #77796c, which fails AA on cream */
 
   /* Brand */
-  --color-primary: #1f3d2b; /* dark green: buttons, links, headings */
-  --color-primary-hover: #2a5139;
-  --color-primary-fg: #fbf8f2; /* text on primary */
+  --color-primary: #133e2d; /* dark green: buttons, links, top strip */
+  --color-primary-hover: #285e43;
+  --color-primary-fg: #fffdf7; /* text on primary */
   --color-primary-soft: #dfe9e1; /* tinted backgrounds, selected states */
+
+  /* Brand accents (client demo). Orange is decoration only (2.8:1 on cream). */
+  --color-accent-red: #bf4f33; /* demo #c45235, a touch deeper so white text passes AA (4.7:1) */
+  --color-accent-orange: #df7443;
+  --color-accent-yellow: #f4b831; /* badges, with ink text */
+  --color-accent-peach: #edcf9f; /* CTA band, with ink text */
+  --color-footer: #163c2c; /* footer background, with primary-fg text */
 
   /* Status (DPI checks, form errors, order states) */
   --color-success: #23662d;
@@ -40,12 +46,13 @@
   /* Type */
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+  --font-serif: var(--font-accent), Georgia, serif; /* italic accent word in big headlines */
 
   /* Shape */
-  --radius-control: 0.5rem;
-  --radius-card: 1rem;
-  --shadow-card: 0 1px 2px rgb(26 26 26 / 0.06), 0 4px 16px rgb(26 26 26 / 0.06);
-  --shadow-card-hover: 0 2px 4px rgb(26 26 26 / 0.08), 0 12px 32px rgb(26 26 26 / 0.1);
+  --radius-control: 0; /* the brand uses square corners */
+  --radius-card: 0;
+  --shadow-card: none; /* flat, no shadows */
+  --shadow-card-hover: none;
 }
 
 @layer base {
@@ -63,8 +70,29 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    color: var(--color-primary);
+    font-weight: 700;
+    color: var(--color-fg);
     text-wrap: balance;
+  }
+
+  h1 {
+    letter-spacing: -0.05em;
+    line-height: 1;
+  }
+
+  h2 {
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+  }
+
+  /* WEAR <em>your</em> STORY. */
+  h1 em,
+  h2 em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.05em;
+    color: var(--color-primary);
   }
 
   /* One consistent, high-visibility focus style for keyboard users. */
@@ -78,8 +106,19 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* Small uppercase label above section headings ("CHOOSE YOUR CANVAS"). */
+@utility kicker {
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.19em;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
