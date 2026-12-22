@@ -259,7 +259,7 @@ function Steps() {
     <section aria-labelledby="steps-heading" className="bg-surface border-border border-y py-20 sm:py-28">
       <Container>
         <SectionHead kicker={s.stepsKicker} id="steps-heading" title={s.stepsTitle} body={s.stepsBody} />
-        <ol className="bg-border mt-12 grid gap-px border-border border sm:grid-cols-3">
+        <ol className="bg-border border-border mt-12 grid gap-px border sm:grid-cols-3">
           {s.steps.map((step, i) => (
             <li key={step.title} className="bg-surface flex flex-col gap-4 p-7 sm:p-9">
               <span
