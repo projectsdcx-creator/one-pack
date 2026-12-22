@@ -17,8 +17,9 @@ function quad(w: number, h: number, cy: number, z: number, back: boolean, offset
   const positions = [-x, cy - y, z, x, cy - y, z, x, cy + y, z, -x, cy + y, z];
   const n = back ? -1 : 1;
   const normals = [0, 0, n, 0, 0, n, 0, 0, n, 0, 0, n];
-  // Seen from behind, left and right swap: u still runs left to right for the viewer.
-  const uvs = back ? [1, 1, 0, 1, 0, 0, 1, 0] : [0, 1, 1, 1, 1, 0, 0, 0];
+  // The studio's print textures are CanvasTextures (flipY = true), so v = 1 is the top of the
+  // print. Seen from behind, left and right swap: u still runs left to right for the viewer.
+  const uvs = back ? [1, 0, 0, 0, 0, 1, 1, 1] : [0, 0, 1, 0, 1, 1, 0, 1];
   const i = back ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
   return { positions, normals, uvs, indices: i.map((v) => v + offset) };
 }

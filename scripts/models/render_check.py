@@ -25,21 +25,35 @@ def read_glb(path):
     blen, _ = struct.unpack_from("<II", data, boff)
     binary = data[boff + 8 : boff + 8 + blen]
 
+    types = {5120: "<i1", 5121: "<u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
+    norm = {5120: 127.0, 5121: 255.0, 5122: 32767.0, 5123: 65535.0}
+
     def acc(i):
+        """Reads an accessor, honouring byteStride and normalized (KHR_mesh_quantization)."""
         a = gltf["accessors"][i]
         bv = gltf["bufferViews"][a["bufferView"]]
-        dt = {5126: "<f4", 5125: "<u4", 5123: "<u2"}[a["componentType"]]
+        dt = np.dtype(types[a["componentType"]])
         n = {"VEC3": 3, "VEC2": 2, "SCALAR": 1}[a["type"]]
-        arr = np.frombuffer(binary, dtype=dt, count=a["count"] * n, offset=bv["byteOffset"])
-        return arr.reshape(-1, n) if n > 1 else arr
+        stride = bv.get("byteStride", dt.itemsize * n)
+        start = bv["byteOffset"] + a.get("byteOffset", 0)
+        raw = np.frombuffer(binary, dtype=np.uint8, count=stride * (a["count"] - 1) + dt.itemsize * n, offset=start)
+        rows = np.lib.stride_tricks.as_strided(raw, shape=(a["count"], dt.itemsize * n), strides=(stride, 1))
+        arr = np.ascontiguousarray(rows).view(dt).reshape(a["count"], n)
+        if a.get("normalized"):
+            arr = np.maximum(arr.astype(np.float64) / norm[a["componentType"]], -1.0)
+        return arr if n > 1 else arr.ravel()
 
     parts = {}
     for node in gltf["nodes"]:
         prim = gltf["meshes"][node["mesh"]]["primitives"][0]
         at = prim["attributes"]
+        pos = acc(at["POSITION"]).astype(np.float64)
+        pos = pos * np.array(node.get("scale", [1, 1, 1])) + np.array(node.get("translation", [0, 0, 0]))
+        nor = acc(at["NORMAL"]).astype(np.float64)
+        nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
         parts[node["name"]] = dict(
-            pos=acc(at["POSITION"]).astype(np.float64),
-            nor=acc(at["NORMAL"]).astype(np.float64),
+            pos=pos,
+            nor=nor,
             uv=acc(at["TEXCOORD_0"]).astype(np.float64) if "TEXCOORD_0" in at else None,
             idx=acc(prim["indices"]).astype(np.int64).reshape(-1, 3),
         )

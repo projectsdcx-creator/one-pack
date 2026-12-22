@@ -6,12 +6,18 @@
  *
  * Model: the garment's GLB (`Garment.modelUrl`) when there is one, with meshes named
  * `Body` (coloured with the garment colour), `PrintFront` and `PrintBack` (UV-mapped
- * 0–1 over the 30 × 40 cm print area, facing outwards). Until OnePac's model arrives,
- * a stand-in shirt is extruded from the 2D mock-up's outline.
+ * 0–1 over the 30 × 40 cm print area, facing outwards). The seed gives the T-shirt a
+ * built-in model (public/models/onepac-tshirt.glb); without any model, a stand-in shirt is
+ * extruded from the 2D mock-up's outline.
+ *
+ * Look: a soft room environment for reflections and fill light, a contact shadow under the
+ * shirt, and a cotton-jersey material with a knit relief (src/lib/studio/fabric.ts).
+ * Without a graphics chip (WebGL drawn by the CPU) it switches to a light mode: plain
+ * lights, no environment or shadow, no auto-spin, one pixel per CSS pixel.
  *
  * Loaded on /studio only, and only when the browser has WebGL (else the 2D mock-up).
  */
-import { OrbitControls, useGLTF } from "@react-three/drei";
+import { ContactShadows, OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import {
   Component,
@@ -26,12 +32,15 @@ import {
   type RefObject,
 } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { Button } from "@/components/ui/button";
 import { t } from "@/content/strings";
+import { KNIT_TILE, addKnitUv, clothMaterial, printMaterial } from "@/lib/studio/fabric";
 import type { Side } from "@/lib/studio/geometry";
 import { PRINT_AREA, SHIRT_PATH } from "./mockup";
 import { useInView } from "./use-in-view";
+import { isSoftwareRenderer } from "./webgl";
 
 type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 
@@ -40,6 +49,19 @@ export const VIEWS: View[] = ["FRONT", "RIGHT", "BACK", "LEFT"];
 const AZIMUTH: Record<View, number> = { FRONT: 0, RIGHT: Math.PI / 2, BACK: Math.PI, LEFT: -Math.PI / 2 };
 const CAMERA_DISTANCE = 9;
 const CAMERA_HEIGHT = 0.4;
+/** Models are fitted to this height, centred on the origin. */
+const MODEL_HEIGHT = 4.4;
+
+/** The cloth and ink materials, freed when they're replaced or the preview goes away. */
+function useShirtMaterials(colour: string, textures: Record<Side, THREE.Texture | null>) {
+  const cloth = useMemo(() => clothMaterial(colour), [colour]);
+  const frontInk = useMemo(() => printMaterial(textures.FRONT), [textures.FRONT]);
+  const backInk = useMemo(() => printMaterial(textures.BACK), [textures.BACK]);
+  useEffect(() => () => cloth.dispose(), [cloth]);
+  useEffect(() => () => frontInk.dispose(), [frontInk]);
+  useEffect(() => () => backInk.dispose(), [backInk]);
+  return { cloth, frontInk, backInk };
+}
 
 /**
  * One texture per side, drawn from a clean render of that side's design (no selection
@@ -115,6 +137,11 @@ function StandInShirt({
     geo.boundingBox!.getCenter(centre);
     geo.translate(-centre.x, -centre.y, -centre.z);
     geo.computeVertexNormals();
+    // Extrude UVs are in SVG units; rescale them to knit tiles (same weave size as a GLB).
+    const uv = geo.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (uv.getX(i) * scale) / KNIT_TILE, (uv.getY(i) * scale) / KNIT_TILE);
+    }
 
     const w = PRINT_AREA.width * scale;
     const h = PRINT_AREA.height * scale;
@@ -128,34 +155,19 @@ function StandInShirt({
     };
   }, []);
   useEffect(() => () => body.dispose(), [body]);
+  const { cloth, frontInk, backInk } = useShirtMaterials(colour, textures);
 
   return (
     <group>
-      <mesh geometry={body} castShadow receiveShadow>
-        <meshStandardMaterial color={colour} roughness={0.85} metalness={0} />
-      </mesh>
+      <mesh geometry={body} material={cloth} />
       {textures.FRONT && (
-        <mesh position={front.position}>
+        <mesh position={front.position} material={frontInk}>
           <planeGeometry args={front.size} />
-          <meshStandardMaterial
-            map={textures.FRONT}
-            transparent
-            roughness={0.9}
-            polygonOffset
-            polygonOffsetFactor={-1}
-          />
         </mesh>
       )}
       {textures.BACK && (
-        <mesh position={back.position} rotation={[0, Math.PI, 0]}>
+        <mesh position={back.position} rotation={[0, Math.PI, 0]} material={backInk}>
           <planeGeometry args={back.size} />
-          <meshStandardMaterial
-            map={textures.BACK}
-            transparent
-            roughness={0.9}
-            polygonOffset
-            polygonOffsetFactor={-1}
-          />
         </mesh>
       )}
     </group>
@@ -176,33 +188,33 @@ function GlbShirt({
   const { scene } = useGLTF(url, false);
   const model = useMemo(() => {
     const root = scene.clone(true);
-    // Fit to the same size as the stand-in: 4.4 units tall, centred.
+    // Fit to the same size as the stand-in: MODEL_HEIGHT units tall, centred.
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3());
-    const s = 4.4 / Math.max(size.y, 1e-6);
+    const s = MODEL_HEIGHT / Math.max(size.y, 1e-6);
     root.scale.setScalar(s);
     const centre = box.getCenter(new THREE.Vector3()).multiplyScalar(s);
     root.position.sub(centre);
+    // The body needs UVs for the knit; most garment models (ours included) have none.
+    root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.name === "Body") addKnitUv(o.geometry, o.matrixWorld);
+    });
     return root;
   }, [scene]);
+  const { cloth, frontInk, backInk } = useShirtMaterials(colour, textures);
   useEffect(() => {
     model.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       if (o.name === "Body") {
-        o.material = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.85 });
+        o.material = cloth;
       } else if (o.name === "PrintFront" || o.name === "PrintBack") {
-        const tex = textures[o.name === "PrintFront" ? "FRONT" : "BACK"];
-        o.material = new THREE.MeshStandardMaterial({
-          map: tex,
-          transparent: true,
-          roughness: 0.9,
-          polygonOffset: true,
-          polygonOffsetFactor: -1,
-        });
-        o.visible = Boolean(tex);
+        const front = o.name === "PrintFront";
+        o.material = front ? frontInk : backInk;
+        o.visible = Boolean(textures[front ? "FRONT" : "BACK"]);
       }
     });
-  }, [model, colour, textures]);
+  }, [model, cloth, frontInk, backInk, textures]);
   return <primitive object={model} />;
 }
 
@@ -215,6 +227,24 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   render() {
     return this.state.failed ? this.props.fallback : this.props.children;
   }
+}
+
+/**
+ * Image-based light from three.js's procedural studio room: soft reflections and fill, with
+ * nothing to download (drei's <Environment> presets load HDR files from another site).
+ */
+function StudioEnvironment() {
+  const gl = useThree((state) => state.gl);
+  const target = useMemo(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const rt = pmrem.fromScene(room, 0.04);
+    room.dispose();
+    pmrem.dispose();
+    return rt;
+  }, [gl]);
+  useEffect(() => () => target.dispose(), [target]);
+  return <primitive object={target.texture} attach="environment" />;
 }
 
 /** Moves the camera to a named view when asked. */
@@ -280,6 +310,12 @@ function Capturer({
   return null;
 }
 
+/** Mounted inside the Suspense with the model: tells the page the shirt is on screen. */
+function Ready({ onReady }: { onReady: () => void }) {
+  useEffect(() => onReady(), [onReady]);
+  return null;
+}
+
 /** Redraws (frameloop "demand") whenever the print textures change. */
 function Redraw({ tick }: { tick: number }) {
   const { invalidate } = useThree();
@@ -302,16 +338,24 @@ export function Shirt3D({
   captureRef?: RefObject<CaptureSide | null>;
 }) {
   const { textures, refresh } = usePrintTextures(renderSide, renderTick);
+  // A frame of the full look costs ~250 ms on a CPU renderer; spinning would freeze the page.
+  const [lite] = useState(isSoftwareRenderer);
   const controls = useRef<OrbitControlsImpl | null>(null);
   const [view, setView] = useState<{ name: View; seq: number } | null>(null);
   // Spin by default, unless the visitor asked for less motion.
   const [spin, setSpin] = useState(
-    () => typeof window !== "undefined" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+    () =>
+      !lite &&
+      typeof window !== "undefined" &&
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
   );
   const standIn = <StandInShirt colour={colour} textures={textures} />;
   // Spinning redraws every frame: only while the preview is on screen.
   const box = useRef<HTMLDivElement>(null);
   const onScreen = useInView(box);
+  // data-ready on the preview: the model has loaded and is drawn (tests wait for it).
+  const [ready, setReady] = useState(false);
+  const markReady = useCallback(() => setReady(true), []);
 
   return (
     <div className="flex flex-col gap-3">
@@ -320,19 +364,33 @@ export function Shirt3D({
         role="img"
         aria-label={t.studio.preview3d}
         data-testid="studio-3d"
+        data-ready={ready}
         ref={box}
       >
         <Canvas
           frameloop={spin && onScreen ? "always" : "demand"}
           camera={{ position: [0, CAMERA_HEIGHT, CAMERA_DISTANCE], fov: 35 }}
-          dpr={[1, 2]}
+          // Tuned so a front-lit shirt renders close to its colour code (Red #B3261E → ~#BC2023).
+          scene={{ environmentIntensity: 0.35 }}
+          dpr={lite ? 1 : [1, 2]}
           gl={{ preserveDrawingBuffer: true, antialias: true }}
           // The canvas is decorative for assistive tech: the buttons below are the controls.
           aria-hidden
         >
-          <ambientLight intensity={1.1} />
-          <directionalLight position={[4, 6, 8]} intensity={1.6} />
-          <directionalLight position={[-5, 3, -6]} intensity={0.9} />
+          {lite ? (
+            <>
+              <ambientLight intensity={1.1} />
+              <directionalLight position={[4, 6, 8]} intensity={1.6} />
+              <directionalLight position={[-5, 3, -6]} intensity={0.9} />
+            </>
+          ) : (
+            <>
+              <StudioEnvironment />
+              <ambientLight intensity={0.15} />
+              <directionalLight position={[4, 6, 8]} intensity={1.2} />
+              <directionalLight position={[-5, 3, -6]} intensity={0.5} />
+            </>
+          )}
           <Suspense fallback={null}>
             {modelUrl ? (
               <ModelBoundary fallback={standIn}>
@@ -341,6 +399,20 @@ export function Shirt3D({
             ) : (
               standIn
             )}
+            {/* Rendered once, when the model appears: the shirt never moves, only the camera. */}
+            {!lite && (
+              <ContactShadows
+                position={[0, -MODEL_HEIGHT / 2 - 0.08, 0]}
+                opacity={0.32}
+                scale={7}
+                blur={2.6}
+                far={2.5}
+                resolution={256}
+                frames={1}
+                color="#1e2921"
+              />
+            )}
+            <Ready onReady={markReady} />
             {/* Inside the Suspense: snapshots become possible only once the model is shown. */}
             {captureRef && <Capturer captureRef={captureRef} refresh={refresh} />}
           </Suspense>
