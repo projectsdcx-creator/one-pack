@@ -33,7 +33,8 @@ val() { local v; v=$(oci "$@" --raw-output 2>/dev/null || true); [[ $v == null ]
 say "SSH key"
 if [[ ! -f $KEY ]]; then
   mkdir -p ~/.ssh && chmod 700 ~/.ssh
-  ssh-keygen -t ed25519 -N "" -C "$NAME-admin" -f "$KEY" -q
+  # RSA: Cloud Shell runs in FIPS mode, which refuses ed25519 keys.
+  ssh-keygen -t rsa -b 4096 -N "" -C "$NAME-admin" -f "$KEY" -q
   echo "created $KEY (private key stays in Cloud Shell)"
 else
   echo "using $KEY"
