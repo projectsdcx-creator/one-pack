@@ -34,16 +34,20 @@ Full architecture plan (source of truth): `docs/architecture.md`. It's exported 
 | Tests | Vitest (unit), Playwright (checkout and studio flows) |
 | Package manager | pnpm |
 
-## 3. Hosting (Decided): Hostinger KVM 1
+## 3. Hosting (Decided): Oracle Cloud Always Free, Ampere A1
 
-- **Server:** 1 vCPU, 4 GB RAM, 50 GB NVMe. Ubuntu LTS. Docker Compose runs `app`, `db`, `caddy`, and later `app-staging` and `db-staging`.
+Moved from Hostinger KVM 1 on 2026-12-22 (docs/decisions.md).
+
+- **Server:** Ampere A1 (ARM64), 2 OCPU, 12 GB RAM, 100 GB boot volume, Ubuntu 24.04, region Zurich. Pay As You Go account (still free), so the VM isn't reclaimed as idle. Docker Compose runs `app`, `db`, `caddy`, and `app-staging` and `db-staging`. First-time setup: `deploy/server-setup.sh`.
+- **Images are `linux/arm64`**, built on GitHub's `ubuntu-24.04-arm` runner. Any native dependency must have a linux-arm64 build.
 - **CDN:** Cloudflare (free plan) in front for DNS, caching and DDoS protection.
-- **Memory caps:** app about 1.5 GB, Postgres tuned for about 1 GB, a 2 GB swap file.
+- **Memory caps:** app 3 GB, Postgres 3 GB (tuned for about 2.5 GB), staging 2.5 GB in total, a 2 GB swap file.
 - **Never build on the server.** GitHub Actions builds the image, pushes it to GHCR, and deploys over SSH (`docker compose pull && up -d`). Keep the previous image tag for rollback.
 - **Print rendering is CPU-heavy.** It runs in a pg-boss queue with **concurrency 1**, never inside a web request.
 - **Staging** (`staging.onepac.shop`) runs during the build. After launch it is stopped and started only for testing.
-- **Backups:** nightly encrypted `pg_dump` to R2, kept 30 days. Hostinger's weekly backups come on top.
-- **Upgrade path:** KVM 2 (2 vCPU, 8 GB), with no code changes.
+- **Backups:** nightly encrypted `pg_dump` to R2, kept 30 days. An Oracle boot-volume backup policy comes on top.
+- **File storage stays on Cloudflare R2** (free egress, 10 GB free); Oracle Object Storage's free tier allows too few requests.
+- **Upgrade path:** more OCPU/RAM on the same A1 shape (paid beyond 4 OCPU / 24 GB), with no code changes.
 
 ## 4. Catalogue model
 
@@ -162,7 +166,7 @@ We build one module at a time, with no day-based schedule. A module is done when
 
 | # | Module | Scope | Done when | Needs from OnePac |
 |---|---|---|---|---|
-| 1 | **Foundation** ✅ | Repo, pnpm, lint/format, Prisma schema + seed, Docker Compose, Caddy, GitHub Actions → GHCR → VPS, backups | CI green, images on GHCR, staging live at `staging.onepac.shop` | Hostinger SSH access (staging is the only open item) |
+| 1 | **Foundation** ✅ | Repo, pnpm, lint/format, Prisma schema + seed, Docker Compose, Caddy, GitHub Actions → GHCR → VPS, backups | CI green, images on GHCR, staging live at `staging.onepac.shop` | Oracle server (staging is the only open item) |
 | 2 | **Design system** ✅ (brand from the client demo, applied 2026-12-13) | Tokens from the client demo, fonts, layout (header, footer with Impressum), buttons, forms, product card, price display | Components render on a style page, AA contrast checked | Confirm demo colours/type if unclear |
 | 3 | **Catalogue migration** ✅ (images to R2 pending an R2 bucket) | `scripts/migrate-woo/` (section 7): snapshot, transform, images to R2 + WebP, SKUs, redirects, report | Idempotent dry run on the real shop: 0 unmapped URLs, unparsed titles listed | WooCommerce read-only key, R2 bucket |
 | 4 | **Storefront** ✅ (prices provisional until OnePac confirms them) | `/`, `/shop`, `/shop/[garment]`, `/themes/[theme]`, `/p/[garment]/[design]`, about/contact/FAQ/shipping pages | Browse and view every migrated listing with correct CHF prices | Prices per garment |
@@ -206,7 +210,6 @@ The full request list sent to OnePac (21 numbered items, ticked off as answers a
 - Shipping carrier and rates for CH, EU and the rest of the world, plus any free-shipping threshold.
 - Which licensed-brand designs, if any, are actually licensed.
 - Keep PayPal? (Bank transfer is dropped.)
-- Hostinger account: EU data centre choice and SSH access.
 - Legal texts and who writes them.
 - Second-side surcharge and per-garment prices.
 - Business email and phone for the Impressum (replace the current Yahoo address).

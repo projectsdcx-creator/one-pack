@@ -7,7 +7,7 @@ Custom-coded print-on-demand shop for [OnePac](https://onepac.shop) (Zürich), r
 - **Decision log:** [`docs/decisions.md`](docs/decisions.md)
 - **Launch runbook:** [`docs/launch.md`](docs/launch.md)
 
-Stack: Next.js 16 (App Router) · TypeScript strict · Tailwind 4 · PostgreSQL + Prisma 7 · zod · Vitest · pnpm · Docker Compose + Caddy on a Hostinger VPS, behind Cloudflare.
+Stack: Next.js 16 (App Router) · TypeScript strict · Tailwind 4 · PostgreSQL + Prisma 7 · zod · Vitest · pnpm · Docker Compose + Caddy on an Oracle Cloud Ampere A1 (ARM64) server, behind Cloudflare.
 
 ---
 
@@ -118,20 +118,30 @@ Migrations are **not** rolled back, so write them backward compatible: add colum
 - **Variables** (optional): `DEPLOY_PATH` (default `/opt/onepac`), `NEXT_PUBLIC_SITE_URL`.
 - **Environments:** create `staging` and `production`; give `production` required reviewers.
 
-### First-time server setup (Hostinger KVM 1, Ubuntu LTS)
+### First-time server setup (Oracle Cloud Always Free, Ampere A1)
 
-1. Create a `deploy` user with your SSH key, disable password login, and enable the firewall (`ufw allow OpenSSH 80/tcp 443/tcp 443/udp`).
-2. Install Docker Engine + Compose plugin and add `deploy` to the `docker` group. Install `age` (`apt install age`).
-3. Add a 2 GB swap file:
+The server is an Oracle Cloud **Ampere A1** VM: ARM64, 2 OCPU, 12 GB RAM, Ubuntu 24.04, home region **Zurich (eu-zurich-1)**. Images are built for `linux/arm64` on GitHub's ARM runner.
+
+1. **Account.** Sign up at cloud.oracle.com with home region Zurich (it can't be changed later). Then upgrade to **Pay As You Go**: Always Free resources stay free, but idle Always Free VMs on free-only accounts can be reclaimed, and A1 capacity is easier to get. Set a budget alert at CHF 1.
+2. **VM.** Compute → Instances → Create: image _Canonical Ubuntu 24.04_ (aarch64), shape _VM.Standard.A1.Flex_ with 2 OCPU / 12 GB, boot volume 100 GB, your own SSH key. If it says "Out of capacity", try another availability domain or try again later. Under Networking → IP addresses, make the public IP **reserved** so it survives a stop/start.
+3. **Cloud firewall.** Networking → the VCN → Security list → add ingress rules from `0.0.0.0/0` for TCP 80, TCP 443 and UDP 443. (Optional, once Cloudflare proxies everything: allow 80/443 from Cloudflare's IP ranges only.)
+4. **Server.** Generate a deploy-only key pair on your own machine (`ssh-keygen -t ed25519 -f onepac-deploy -C github-actions-deploy`), then on the server as `ubuntu`:
 
    ```bash
-   sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+   curl -fsSLO https://raw.githubusercontent.com/<owner>/<repo>/main/deploy/server-setup.sh
    ```
 
-4. Log in to GHCR once with a fine-grained token that has `read:packages` only: `docker login ghcr.io -u <github-user>`.
-5. `sudo mkdir -p /opt/onepac/deploy && sudo chown -R deploy: /opt/onepac`, then create the four env files from the table above (`chmod 600`).
-6. Cloudflare: proxied A records for `onepac.shop`, `www`, `staging` → server IP. SSL/TLS mode **Full (strict)**.
-7. Run the **Build and deploy to staging** workflow. For production, run **Deploy to production**. After the first production deploy, load reference data:
+   ```bash
+   sudo bash server-setup.sh "$(cat onepac-deploy.pub)"   # or paste the public key in quotes
+   ```
+
+   It installs Docker and `age`, opens 80/443 in the server's own iptables (Oracle's Ubuntu image blocks them even when the security list allows them; don't enable `ufw`), adds 2 GB swap, creates the `deploy` user and `/opt/onepac`, and turns off SSH passwords. Safe to run again. For a private repo, copy the script over with `scp` instead of `curl`.
+
+5. As `deploy` (`sudo -iu deploy`), log in to GHCR once with a fine-grained token that has `read:packages` only: `docker login ghcr.io -u <github-user>`.
+6. Create the four env files from the table above in `/opt/onepac` (`chmod 600`).
+7. **GitHub:** set the repository secrets from "GitHub settings" (`DEPLOY_HOST` = the reserved IP, `DEPLOY_USER=deploy`, `DEPLOY_SSH_KEY` = the private `onepac-deploy` key, `DEPLOY_KNOWN_HOSTS` = `ssh-keyscan -t ed25519 <ip>`).
+8. **Cloudflare:** A records for `onepac.shop`, `www`, `staging` → the reserved IP. Start them as **DNS only** (grey cloud) so Caddy can get its certificates, check `https://staging.onepac.shop` works, then switch them to **Proxied** and set SSL/TLS mode to **Full (strict)**.
+9. Run the **Build and deploy to staging** workflow. For production, run **Deploy to production**. After the first production deploy, load reference data:
 
    ```bash
    cd /opt/onepac && docker compose --profile tools run --rm migrate prisma db seed
@@ -162,7 +172,7 @@ The API token for the app needs **Object Read & Write** on this bucket only. Wit
 
 ## Backups
 
-Nightly encrypted `pg_dump` to a separate R2 bucket, kept 30 days. Hostinger's weekly snapshots come on top.
+Nightly encrypted `pg_dump` to a separate R2 bucket, kept 30 days. On top, give the boot volume an Oracle backup policy (Block Storage → Boot volumes → Backup policy; Always Free includes 5 volume backups, so keep a weekly policy with few copies).
 
 1. Create an R2 bucket `onepac-backups` and an API token scoped to it (Object Read & Write).
 2. Add a lifecycle rule on the bucket: delete objects with prefix `postgres/` after 30 days.

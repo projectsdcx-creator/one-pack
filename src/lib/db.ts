@@ -8,7 +8,7 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 function createClient() {
   const adapter = new PrismaPg({
     connectionString: process.env.DATABASE_URL,
-    // Small pool: the KVM 1 box runs Postgres with max_connections = 50.
+    // Small pool: the single server runs Postgres with max_connections = 50.
     max: 10,
   });
   return new PrismaClient({ adapter });

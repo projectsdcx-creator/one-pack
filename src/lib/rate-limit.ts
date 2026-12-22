@@ -1,8 +1,8 @@
 import "server-only";
 
 /**
- * Fixed-window rate limiter kept in memory. Good enough for one server (the KVM 1
- * box); Cloudflare's own protection sits in front of it.
+ * Fixed-window rate limiter kept in memory. Good enough for one server (the
+ * Oracle A1 VM); Cloudflare's own protection sits in front of it.
  */
 const windows = new Map<string, { count: number; resetAt: number }>();
 

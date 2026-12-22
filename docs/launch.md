@@ -8,7 +8,7 @@ Launch is done when the shop is live on `onepac.shop` **and** a backup has been 
 
 ## 0. What we need from OnePac first
 
-- [ ] Hostinger SSH access, with an EU data centre (needed for staging, so it comes first).
+- [ ] Oracle Cloud server set up (README, "First-time server setup"); needed for staging, so it comes first. Pikfusion does this.
 - [ ] Final legal texts (Impressum, privacy, terms), plus the business email and phone for the Impressum.
 - [ ] VAT status (registered? number?) and the rate.
 - [ ] Shipping carrier and rates for CH, EU and the rest of the world, plus any free-shipping threshold.

@@ -108,7 +108,7 @@ export const legal = {
           "We work with these service providers, who process data only on our behalf and under contract:",
         ],
         list: [
-          "Hostinger (server hosting, EU data centre). TODO(onepac): confirm the data centre location.",
+          "Oracle (server hosting, data centre in Zurich, Switzerland).",
           "Cloudflare (network, protection against attacks, and file storage for designs and images).",
           "Stripe (payments).",
           "Resend (sending order emails).",
