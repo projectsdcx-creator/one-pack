@@ -1,0 +1,81 @@
+# Copies every product photo from the WooCommerce shop into R2 (WebP sizes + a size marker),
+# using a throwaway database on the runner. Run it by hand (Actions → "Import catalogue images
+# to R2" → Run workflow) before launch; the final import on the server then finds the images in
+# the bucket and skips the downloads. Safe to run again: finished images are skipped.
+#
+# Needs repository secrets: WOO_CONSUMER_KEY, WOO_CONSUMER_SECRET (read-only WooCommerce key),
+# R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (the onepac-app token).
+# No customer data: orders are not fetched, and nothing from the snapshot is kept.
+name: Import catalogue images to R2
+
+on:
+  workflow_dispatch:
+    inputs:
+      public_url:
+        description: R2_PUBLIC_URL the image URLs will use (only the throwaway database stores it)
+        default: https://files.onepac.shop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-catalogue-images
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: onepac
+          POSTGRES_PASSWORD: onepac
+          POSTGRES_DB: onepac
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U onepac" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://onepac:onepac@localhost:5432/onepac
+      WOO_BASE_URL: https://onepac.shop
+      WOO_CONSUMER_KEY: ${{ secrets.WOO_CONSUMER_KEY }}
+      WOO_CONSUMER_SECRET: ${{ secrets.WOO_CONSUMER_SECRET }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: onepac-files
+      R2_PUBLIC_URL: ${{ inputs.public_url }}
+    steps:
+      - name: Check the secrets are set
+        run: |
+          missing=""
+          for v in WOO_CONSUMER_KEY WOO_CONSUMER_SECRET R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing"; exit 1; fi
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Database (throwaway)
+        run: |
+          pnpm db:deploy
+          pnpm db:seed
+      - name: Fetch the WooCommerce catalogue (no orders)
+        run: pnpm migrate:woo fetch --no-orders
+      - name: Load designs, listings and image rows
+        run: pnpm migrate:woo apply
+      - name: Copy images to R2
+        run: pnpm migrate:woo images
+      - name: Summary
+        if: always()
+        run: |
+          report=$(ls -t data/woo-snapshot/*/report.md 2>/dev/null | head -1)
+          if [ -n "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Remove the snapshot
+        if: always()
+        run: rm -rf data/woo-snapshot

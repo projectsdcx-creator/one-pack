@@ -23,13 +23,48 @@ describe("copyImage", () => {
 
     expect(result).toEqual({ r2Key: imageKey(url), width: 1000, height: 1000 });
     expect([...store.objects.keys()].sort()).toEqual(
-      [`${result.r2Key}/1200.webp`, `${result.r2Key}/400.webp`, `${result.r2Key}/800.webp`].sort(),
+      [
+        `${result.r2Key}/1200.webp`,
+        `${result.r2Key}/400.webp`,
+        `${result.r2Key}/800.webp`,
+        `${result.r2Key}/meta.json`,
+      ].sort(),
     );
+    expect(JSON.parse(store.objects.get(`${result.r2Key}/meta.json`)!.body.toString())).toEqual({
+      width: 1000,
+      height: 1000,
+      sourceUrl: url,
+    });
     const small = await sharp(store.objects.get(`${result.r2Key}/400.webp`)!.body).metadata();
     expect([small.format, small.width]).toEqual(["webp", 400]);
     // Never enlarged: the 1200 version of a 1000 px image stays 1000 px.
     const large = await sharp(store.objects.get(`${result.r2Key}/1200.webp`)!.body).metadata();
     expect(large.width).toBe(1000);
+  });
+
+  it("reuses an image already in the bucket without downloading it again", async () => {
+    const store = new MemoryStore();
+    const url = "https://onepac.shop/wp-content/uploads/lion.jpg";
+    const first = await copyImage(url, store, serve(await jpeg(900, 600)));
+    let downloads = 0;
+    const counting = (async () => {
+      downloads++;
+      return new Response("unused");
+    }) as typeof fetch;
+    await expect(copyImage(url, store, counting)).resolves.toEqual(first);
+    expect(downloads).toBe(0);
+  });
+
+  it("copies again when the size marker is missing or damaged", async () => {
+    const store = new MemoryStore();
+    const url = "https://onepac.shop/wp-content/uploads/city.jpg";
+    const { r2Key } = await copyImage(url, store, serve(await jpeg(400, 400)));
+    await store.put(`${r2Key}/meta.json`, Buffer.from("{oops"), "application/json");
+    await expect(copyImage(url, store, serve(await jpeg(500, 500)))).resolves.toEqual({
+      r2Key,
+      width: 500,
+      height: 500,
+    });
   });
 
   it("uses the same key for the same URL and different keys otherwise", () => {
@@ -53,6 +88,9 @@ describe("LocalFolderStore", () => {
       await store.put("catalogue/abc/400.webp", Buffer.from("webp"));
       expect(await readFile(path.join(root, "catalogue/abc/400.webp"), "utf8")).toBe("webp");
       await expect(store.put("../escape.webp", Buffer.from("x"))).rejects.toThrow(/Bad storage key/);
+      await expect(store.get("catalogue/abc/400.webp")).resolves.toEqual(Buffer.from("webp"));
+      await expect(store.get("catalogue/missing/meta.json")).resolves.toBeNull();
+      await expect(store.get("../escape.webp")).rejects.toThrow(/Bad storage key/);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
