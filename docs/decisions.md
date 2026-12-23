@@ -316,3 +316,9 @@ Replaces Hostinger KVM 1, at Pikfusion's request.
 - **Contact shadow** under the shirt (drei `ContactShadows`, rendered once, since only the camera moves).
 - **Light mode without a graphics chip.** When WebGL is drawn by the CPU (SwiftShader, llvmpipe, Microsoft Basic Render Driver; also CI's headless browsers), a frame of the full look costs ~250 ms against ~130 ms for plain lights, and auto-spin froze the page. There the preview uses plain lights, no environment or contact shadow, no auto-spin (the Spin button still works) and device pixel ratio 1.
 - **Test model fixed.** `e2e/fixtures/glb.ts` had v = 0 at the top of the print panels, which shows prints upside down with a `CanvasTexture` (flipY = true).
+
+## 2026-12-24: Catalogue images go to R2 before launch, from GitHub Actions
+
+- **Why:** R2 exists before the server does, and the WordPress shop may be gone after the cutover. Copying the ~2,300 products' photos early makes the go-live import quick and safe.
+- **How:** a hand-run workflow (`import-catalogue-images.yml`) uses a throwaway Postgres on the runner: `migrate:woo fetch --no-orders`, `apply`, `images`. No customer data is fetched, and the snapshot is deleted at the end.
+- **Reuse:** after its WebP sizes, each image gets `<key>/meta.json` (width, height, source URL). `copyImage` reads it first and skips the download, so the production run only fills in its own database rows. Keys stay content-addressed by source URL, as before.

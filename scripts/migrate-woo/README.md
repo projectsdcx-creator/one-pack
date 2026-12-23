@@ -15,6 +15,8 @@ pnpm migrate:woo images --local # 4. (development, no R2) the same into local st
 pnpm migrate:woo orders-csv     # 5. archive past orders as CSV (personal data; keep private)
 ```
 
+**Images before launch, without a server:** run the GitHub Actions workflow **Import catalogue images to R2** (Actions → Run workflow). It fetches the catalogue (no orders) into a throwaway database and copies every image to R2. Each finished image gets a `<key>/meta.json` size marker, so later `images` runs (the final go-live import) reuse what is in the bucket instead of downloading it again. It needs the `WOO_CONSUMER_*` and `R2_*` keys as repository secrets.
+
 All commands use the newest snapshot unless you pass `--snapshot <dir>`. Add `--strict` to `plan`/`apply` to exit non-zero while unmapped URLs or unparsed titles remain (use it for the final go-live run).
 
 | Step        | Needs                                                                                     |

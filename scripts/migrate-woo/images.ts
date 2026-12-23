@@ -3,9 +3,9 @@
  * sharp runs here (and in the upload job), never per request (CLAUDE.md section 2).
  */
 import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { writeWebpSizes } from "../../src/lib/catalogue/webp";
 
 /** WebP widths stored per image: <r2Key>/<width>.webp */
@@ -14,6 +14,24 @@ const MAX_SOURCE_BYTES = 30 * 1024 * 1024;
 
 export interface ObjectStore {
   put(key: string, body: Buffer, contentType: string): Promise<void>;
+  /** Reads an object back, or null if it doesn't exist. Lets re-runs reuse finished images. */
+  get?(key: string): Promise<Buffer | null>;
+}
+
+/** Written after all WebP sizes: the image's size, so a later run can skip the download. */
+const metaKey = (key: string) => `${key}/meta.json`;
+
+async function storedImage(store: ObjectStore, key: string): Promise<StoredImage | null> {
+  const raw = await store.get?.(metaKey(key));
+  if (!raw) return null;
+  try {
+    const meta = JSON.parse(raw.toString("utf8")) as { width?: unknown; height?: unknown };
+    if (typeof meta.width === "number" && typeof meta.height === "number")
+      return { r2Key: key, width: meta.width, height: meta.height };
+  } catch {
+    // A damaged marker: fall through and copy the image again.
+  }
+  return null;
 }
 
 export interface StoredImage {
@@ -33,6 +51,9 @@ export async function copyImage(
   fetchImpl: typeof fetch = fetch,
 ): Promise<StoredImage> {
   const key = imageKey(sourceUrl);
+  // Already in the bucket from an earlier run (for example a pre-launch import): reuse it.
+  const existing = await storedImage(store, key);
+  if (existing) return existing;
   const res = await fetchImpl(sourceUrl);
   if (!res.ok) throw new Error(`Download failed (${res.status}) for ${sourceUrl}`);
   const declared = Number(res.headers.get("content-length") ?? 0);
@@ -40,6 +61,11 @@ export async function copyImage(
   const input = Buffer.from(await res.arrayBuffer());
 
   const { width, height } = await writeWebpSizes(input, key, store);
+  await store.put(
+    metaKey(key),
+    Buffer.from(JSON.stringify({ width, height, sourceUrl })),
+    "application/json",
+  );
   return { r2Key: key, width, height };
 }
 
@@ -72,6 +98,17 @@ export class R2Store implements ObjectStore {
       }),
     );
   }
+
+  async get(key: string): Promise<Buffer | null> {
+    try {
+      const res = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+      return res.Body ? Buffer.from(await res.Body.transformToByteArray()) : null;
+    } catch (err) {
+      const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
+      if (e.name === "NoSuchKey" || e.$metadata?.httpStatusCode === 404) return null;
+      throw err;
+    }
+  }
 }
 
 /**
@@ -89,6 +126,16 @@ export class LocalFolderStore implements ObjectStore {
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, body);
   }
+  async get(key: string): Promise<Buffer | null> {
+    const file = path.resolve(this.root, key);
+    if (!file.startsWith(this.root + path.sep)) throw new Error(`Bad storage key: ${key}`);
+    try {
+      return await readFile(file);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw err;
+    }
+  }
 }
 
 /** In-memory store for tests and dry runs. */
@@ -96,5 +143,8 @@ export class MemoryStore implements ObjectStore {
   readonly objects = new Map<string, { body: Buffer; contentType: string }>();
   async put(key: string, body: Buffer, contentType: string) {
     this.objects.set(key, { body, contentType });
+  }
+  async get(key: string) {
+    return this.objects.get(key)?.body ?? null;
   }
 }
