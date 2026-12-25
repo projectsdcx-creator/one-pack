@@ -29,9 +29,17 @@ arch="$(dpkg --print-architecture)"
 export DEBIAN_FRONTEND=noninteractive
 
 echo "==> 1. Packages"
-apt-get update -q
-apt-get upgrade -yq
-apt-get install -yq ca-certificates curl gnupg age unattended-upgrades iptables-persistent netfilter-persistent
+# A brand-new VM runs cloud-init and its own unattended upgrade at first boot, which hold
+# the apt locks for a few minutes. Wait for them instead of failing on "Could not get lock".
+if command -v cloud-init >/dev/null; then cloud-init status --wait >/dev/null || true; fi
+for _ in $(seq 120); do
+  fuser /var/lib/apt/lists/lock /var/lib/dpkg/lock /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || break
+  echo "   waiting for the first-boot package update to finish…"; sleep 5
+done
+apt_wait=(-o DPkg::Lock::Timeout=300)
+apt-get "${apt_wait[@]}" update -q
+apt-get "${apt_wait[@]}" upgrade -yq
+apt-get "${apt_wait[@]}" install -yq ca-certificates curl gnupg age unattended-upgrades iptables-persistent netfilter-persistent
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
 echo "==> 2. Firewall (iptables; Oracle's image doesn't use ufw, so don't enable it)"
@@ -66,8 +74,8 @@ if ! command -v docker >/dev/null; then
   . /etc/os-release
   echo "deb [arch=$arch signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $VERSION_CODENAME stable" \
     > /etc/apt/sources.list.d/docker.list
-  apt-get update -q
-  apt-get install -yq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  apt-get "${apt_wait[@]}" update -q
+  apt-get "${apt_wait[@]}" install -yq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
 systemctl enable --now docker
 

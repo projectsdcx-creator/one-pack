@@ -123,9 +123,9 @@ Migrations are **not** rolled back, so write them backward compatible: add colum
 The server is an Oracle Cloud **Ampere A1** VM: ARM64, 2 OCPU, 12 GB RAM, Ubuntu 24.04, home region **Zurich (eu-zurich-1)**. Images are built for `linux/arm64` on GitHub's ARM runner.
 
 1. **Account.** Sign up at cloud.oracle.com with home region Zurich (it can't be changed later). Then upgrade to **Pay As You Go**: Always Free resources stay free, but idle Always Free VMs on free-only accounts can be reclaimed, and A1 capacity is easier to get. Set a budget alert at CHF 1.
-2. **VM.** Compute → Instances → Create: image _Canonical Ubuntu 24.04_ (aarch64), shape _VM.Standard.A1.Flex_ with 2 OCPU / 12 GB, boot volume 100 GB, your own SSH key. If it says "Out of capacity", try another availability domain or try again later. Under Networking → IP addresses, make the public IP **reserved** so it survives a stop/start.
+2. **VM.** Quickest: in Oracle Cloud Shell run `deploy/oci-create-server.sh` (it creates the network, firewall rules, the VM and a reserved IP, and retries while Zurich has no free A1 capacity). By hand: Compute → Instances → Create: image _Canonical Ubuntu 24.04_ (aarch64), shape _VM.Standard.A1.Flex_ with 2 OCPU / 12 GB, boot volume 100 GB, your own SSH key. If it says "Out of capacity", try another availability domain or try again later. Under Networking → IP addresses, make the public IP **reserved** so it survives a stop/start.
 3. **Cloud firewall.** Networking → the VCN → Security list → add ingress rules from `0.0.0.0/0` for TCP 80, TCP 443 and UDP 443. (Optional, once Cloudflare proxies everything: allow 80/443 from Cloudflare's IP ranges only.)
-4. **Server.** Generate a deploy-only key pair on your own machine (`ssh-keygen -t ed25519 -f onepac-deploy -C github-actions-deploy`), then on the server as `ubuntu`:
+4. **Server.** Generate a deploy-only key pair on your own machine (`ssh-keygen -t ed25519 -f onepac-deploy -C github-actions-deploy`; in Oracle Cloud Shell, whose FIPS mode refuses ed25519, use `-t rsa -b 4096`), then on the server as `ubuntu`:
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/<owner>/<repo>/main/deploy/server-setup.sh
@@ -135,7 +135,7 @@ The server is an Oracle Cloud **Ampere A1** VM: ARM64, 2 OCPU, 12 GB RAM, Ubuntu
    sudo bash server-setup.sh "$(cat onepac-deploy.pub)"   # or paste the public key in quotes
    ```
 
-   It installs Docker and `age`, opens 80/443 in the server's own iptables (Oracle's Ubuntu image blocks them even when the security list allows them; don't enable `ufw`), adds 2 GB swap, creates the `deploy` user and `/opt/onepac`, and turns off SSH passwords. Safe to run again. For a private repo, copy the script over with `scp` instead of `curl`.
+   On a brand-new VM it first waits for Ubuntu's first-boot package update to finish. It installs Docker and `age`, opens 80/443 in the server's own iptables (Oracle's Ubuntu image blocks them even when the security list allows them; don't enable `ufw`), adds 2 GB swap, creates the `deploy` user and `/opt/onepac`, and turns off SSH passwords. Safe to run again. For a private repo, copy the script over with `scp` instead of `curl`.
 
 5. As `deploy` (`sudo -iu deploy`), log in to GHCR once with a fine-grained token that has `read:packages` only: `docker login ghcr.io -u <github-user>`.
 6. Create the env files: `cd /opt/onepac && deploy/init-env.sh <github-owner>`. It writes `.env`, `.env.production` and `.env.staging` (`chmod 600`) with the database passwords, `AUTH_SECRET`s and the staging login generated, and the Stripe, R2 and Resend keys left blank. Paste those in with `nano`, then `deploy/init-env.sh --check` lists what's still empty (names only). The staging password is in `~/staging-password.txt`: store it and `shred -u` the file. `deploy/backup.env` is set up separately (see Backups). The files aren't on the server until the first deploy has copied `deploy/`, so for the very first time copy the script over with `scp`.
