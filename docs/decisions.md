@@ -322,3 +322,8 @@ Replaces Hostinger KVM 1, at Pikfusion's request.
 - **Why:** R2 exists before the server does, and the WordPress shop may be gone after the cutover. Copying the ~2,300 products' photos early makes the go-live import quick and safe.
 - **How:** a hand-run workflow (`import-catalogue-images.yml`) uses a throwaway Postgres on the runner: `migrate:woo fetch --no-orders`, `apply`, `images`. No customer data is fetched, and the snapshot is deleted at the end.
 - **Reuse:** after its WebP sizes, each image gets `<key>/meta.json` (width, height, source URL). `copyImage` reads it first and skips the download, so the production run only fills in its own database rows. Keys stay content-addressed by source URL, as before.
+
+## 2026-12-25: Temporary staging address via sslip.io
+
+**Decision:** Caddy's staging site reads its addresses from `STAGING_HOSTS` (server `.env`), default `staging.onepac.shop`. While onepac.shop's DNS (at Hostinger) has no `staging` record, staging also answers on `140-86-194-85.sslip.io`, which resolves to the server's IP and gets a normal Let's Encrypt certificate.
+**Why:** The DNS for onepac.shop is managed in OnePac's Hostinger account, which we can't edit yet; this lets the team review staging now. Drop the sslip.io name once the real record exists.
