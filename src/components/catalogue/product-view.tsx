@@ -68,7 +68,7 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
 
   return (
     <div className="grid gap-8 md:grid-cols-2 md:gap-12">
-      <section aria-label={t.product.gallery} className="flex flex-col gap-3">
+      <section aria-label={t.product.gallery} className="flex min-w-0 flex-col gap-3">
         <div className="rounded-card bg-surface-muted aspect-square overflow-hidden">
           {images[active] ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -107,7 +107,7 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
         )}
       </section>
 
-      <div className="flex flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-6">
         <div>
           <h1 className="text-4xl leading-tight">{title}</h1>
           <p className="text-primary mt-3 text-2xl" aria-live="polite">

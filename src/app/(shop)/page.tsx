@@ -188,7 +188,7 @@ function HeroBadges() {
       </span>
       <span
         aria-hidden="true"
-        className="bg-red text-primary-fg font-display absolute top-[46%] -right-3 z-10 rotate-6 px-4 py-3 text-xs font-bold tracking-[0.14em] uppercase sm:-right-4"
+        className="bg-red text-primary-fg font-display absolute top-[38%] -right-3 z-10 rotate-6 px-4 py-3 text-xs font-bold tracking-[0.14em] uppercase sm:-right-4"
       >
         {h.heroTag} ↗
       </span>
@@ -356,7 +356,7 @@ async function ThemeStrip() {
   const themes = await getThemes();
   if (themes.length === 0) return null;
   return (
-    <section aria-labelledby="themes-heading" className="bg-surface-muted py-20 sm:py-24">
+    <section aria-labelledby="themes-heading" className="py-20 sm:py-24">
       <Container>
         <SectionHead kicker={s.themesKicker} id="themes-heading" title={s.themes} body={s.themesBody} />
         <ul className="mt-10 flex flex-wrap gap-3">
@@ -464,9 +464,7 @@ function Audiences() {
                 {String(i + 1).padStart(2, "0")} / {a.tag}
               </p>
               <AudienceIcon index={i} className="text-red mt-8 size-9" />
-              <h3 className="text-fg mt-auto pt-8 text-xl leading-tight font-bold tracking-[-0.03em]">
-                {a.title}
-              </h3>
+              <h3 className="text-fg mt-8 text-xl leading-tight font-bold tracking-[-0.03em]">{a.title}</h3>
               <p className="text-fg mt-2 text-sm">{a.body}</p>
             </li>
           ))}
