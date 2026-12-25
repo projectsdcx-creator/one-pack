@@ -27,7 +27,8 @@ export const metadata: Metadata = {
 
 export default function StudioPage() {
   return (
-    <Container className={`py-10 ${archivo.variable} ${bebas.variable} ${marker.variable}`}>
+    // Wider than other pages, so large screens fit the editor and the 3D preview side by side.
+    <Container className={`max-w-7xl py-10 ${archivo.variable} ${bebas.variable} ${marker.variable}`}>
       <Breadcrumbs items={[{ href: "/", label: t.catalogue.home }, { label: t.studio.title }]} />
       <h1 className="mt-4 text-[clamp(2.5rem,5vw,3.75rem)] leading-[0.95] tracking-[-0.065em]">
         {t.studio.title}

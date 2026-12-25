@@ -47,7 +47,8 @@ type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 export type View = "FRONT" | "RIGHT" | "BACK" | "LEFT";
 export const VIEWS: View[] = ["FRONT", "RIGHT", "BACK", "LEFT"];
 const AZIMUTH: Record<View, number> = { FRONT: 0, RIGHT: Math.PI / 2, BACK: Math.PI, LEFT: -Math.PI / 2 };
-const CAMERA_DISTANCE = 9;
+// 10.5 keeps the sleeves clear of the edges of the square preview (9 cropped them).
+const CAMERA_DISTANCE = 10.5;
 const CAMERA_HEIGHT = 0.4;
 /** Models are fitted to this height, centred on the origin. */
 const MODEL_HEIGHT = 4.4;
