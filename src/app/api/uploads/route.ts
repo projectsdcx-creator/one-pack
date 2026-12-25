@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { apiError, readJson } from "@/lib/api";
+import { apiError, readJson, storageUnavailable } from "@/lib/api";
 import { db } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
-import { getStorage } from "@/lib/storage";
+import { tryGetStorage } from "@/lib/storage";
 import { cleanFilename, createUploadInput, uploadKey } from "@/lib/uploads/policy";
 
 /**
@@ -16,6 +16,8 @@ export async function POST(request: Request) {
   const input = await readJson(request, createUploadInput, 2_000);
   if ("error" in input) return input.error;
   const { filename, contentType, size } = input.data;
+  const storage = tryGetStorage();
+  if (!storage) return storageUnavailable();
 
   const id = `u${randomBytes(12).toString("hex")}`;
   const key = uploadKey(id, contentType);
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
       status: "PENDING",
     },
   });
-  const { url, headers } = await getStorage().presignPut(key, contentType);
+  const { url, headers } = await storage.presignPut(key, contentType);
   return Response.json(
     { uploadId: id, url, headers },
     { status: 201, headers: { "Cache-Control": "no-store" } },

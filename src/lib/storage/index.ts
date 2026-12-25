@@ -192,6 +192,14 @@ class LocalStorage implements ObjectStorage {
 
 // ── Factory ──────────────────────────────────────────────────────────────────
 
+/** No R2 keys in production (e.g. a new server before its keys are pasted in). */
+export class StorageUnavailableError extends Error {
+  constructor() {
+    super("R2 is not configured (R2_* variables) and local storage is disabled in production");
+    this.name = "StorageUnavailableError";
+  }
+}
+
 let instance: ObjectStorage | undefined;
 
 export function getStorage(): ObjectStorage {
@@ -212,9 +220,19 @@ export function getStorage(): ObjectStorage {
       e.AUTH_SECRET ?? "dev-only-local-storage-secret",
     );
   } else {
-    throw new Error("R2 is not configured (R2_* variables) and local storage is disabled in production");
+    throw new StorageUnavailableError();
   }
   return instance;
+}
+
+/** Storage, or null when it isn't configured, so routes can answer 503 instead of crashing. */
+export function tryGetStorage(): ObjectStorage | null {
+  try {
+    return getStorage();
+  } catch (err) {
+    if (err instanceof StorageUnavailableError) return null;
+    throw err;
+  }
 }
 
 export function getLocalStorage(): LocalStorage | null {

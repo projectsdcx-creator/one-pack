@@ -390,7 +390,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
                     <button
                       type="button"
                       onClick={() =>
-                        void studio.addImage(d.previewUrl, {
+                        void studio.addImage(d.imageUrl, {
                           kind: "design",
                           label: d.title,
                           designId: d.id,
@@ -400,7 +400,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
                       className="rounded-control border-border bg-surface-muted aspect-square w-full overflow-hidden border"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={d.previewUrl} alt="" className="size-full object-cover" loading="lazy" />
+                      <img src={d.thumbUrl} alt="" className="size-full object-cover" loading="lazy" />
                       <span className="sr-only">{t.studio.addDesign(d.title)}</span>
                     </button>
                   </li>
