@@ -50,7 +50,7 @@ export function ProductCard({
         )}
       </div>
       <div className="flex flex-1 flex-col gap-1 pt-3">
-        <h3 className="text-fg text-base font-bold tracking-[-0.02em]">
+        <h3 className="text-fg line-clamp-2 text-base font-bold tracking-[-0.02em]">
           <Link href={href} className="after:absolute after:inset-0">
             {title}
           </Link>

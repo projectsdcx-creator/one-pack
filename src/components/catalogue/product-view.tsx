@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { addListingToCart, type CartActionState } from "@/lib/cart/actions";
 import { Button } from "@/components/ui/button";
 import { ColourSwatches } from "@/components/ui/colour-swatches";
@@ -31,6 +31,29 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
   const [size, setSize] = useState<string | null>(null);
   const [manualImage, setManualImage] = useState<number | null>(null);
   const sizeName = useId();
+  const formId = useId();
+  const sizesRef = useRef<HTMLFieldSetElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  // Phones: a bar fixed to the bottom of the screen while the real button is still below it
+  // (not once scrolled past, so it never covers the footer).
+  // Only after the visitor has scrolled, so on load there's one button and one price.
+  const [actionsBelow, setActionsBelow] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const showBar = actionsBelow && scrolled;
+  useEffect(() => {
+    const el = actionsRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) =>
+      setActionsBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0),
+    );
+    io.observe(el);
+    const onScroll = () => setScrolled(true);
+    window.addEventListener("scroll", onScroll, { passive: true, once: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
   const colourImage = images.findIndex((i) => i.colourCode === colour);
   const active = manualImage ?? (colourImage >= 0 ? colourImage : 0);
@@ -62,9 +85,9 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
           )}
         </div>
         {images.length > 1 && (
-          <ul className="flex flex-wrap gap-2">
+          <ul className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
             {images.map((img, i) => (
-              <li key={img.src}>
+              <li key={img.src} className="shrink-0">
                 <button
                   type="button"
                   onClick={() => setManualImage(i)}
@@ -97,7 +120,7 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
         </div>
 
         {/* Only ids and a quantity go to the server, which prices the line itself (rule 5.1). */}
-        <form className="flex flex-col gap-6" action={addToCart}>
+        <form id={formId} className="flex flex-col gap-6" action={addToCart}>
           <input type="hidden" name="listingId" value={listingId} />
           <input type="hidden" name="variantId" value={variant?.id ?? ""} />
           {colours.length > 0 && (
@@ -110,7 +133,7 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
             />
           )}
 
-          <fieldset>
+          <fieldset ref={sizesRef} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
             <legend className="mb-2 text-sm font-semibold">{t.product.size}</legend>
             <div className="flex flex-wrap gap-2">
               {sizes.map((s) => {
@@ -145,7 +168,7 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
             </div>
           </fieldset>
 
-          <div className="flex flex-wrap items-end gap-3">
+          <div ref={actionsRef} className="flex flex-wrap items-end gap-3">
             <label htmlFor={quantityId} className="flex flex-col gap-1 text-sm font-semibold">
               {t.cart.quantity}
               <select
@@ -178,6 +201,37 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
           </p>
         </form>
       </div>
+
+      {/* Phones only, while the real button is off screen. Same form, so the server still
+          prices the line from the ids alone. */}
+      {showBar && (
+        // A touch shortcut that repeats the real controls above, so it's hidden from screen
+        // readers and skipped by Tab (keyboard and screen-reader users reach the real button).
+        <div
+          aria-hidden="true"
+          className="border-border bg-surface fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t px-4 py-3 md:hidden"
+        >
+          <p className="text-primary min-w-0 flex-1 text-lg font-bold">
+            <Price rappen={variant?.priceRappen ?? price.fromRappen} from={!variant && price.varies} />
+          </p>
+          {variant ? (
+            <Button type="submit" form={formId} disabled={adding} tabIndex={-1}>
+              {t.product.addToCart}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              tabIndex={-1}
+              onClick={() => {
+                sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                sizesRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              {t.product.chooseSize}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

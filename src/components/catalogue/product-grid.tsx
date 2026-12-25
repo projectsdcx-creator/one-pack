@@ -16,7 +16,7 @@ export function ProductGrid({
   return (
     <>
       {heading && <h2 className="sr-only">{heading}</h2>}
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4">
         {cards.map((c, i) => (
           <li key={c.href}>
             <ProductCard {...c} priority={i < priorityCount} />

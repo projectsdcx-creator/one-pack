@@ -2,14 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Fragment, Suspense, type ReactNode } from "react";
+import { AudienceIcon } from "@/components/brand/audience-icon";
 import { GarmentIcon } from "@/components/brand/garment-icon";
-import { ProductGrid, ProductGridSkeleton } from "@/components/catalogue/product-grid";
+import { CatalogueImg } from "@/components/catalogue/catalogue-img";
+import { PhotoMarquee } from "@/components/catalogue/photo-marquee";
+import { ProductGrid } from "@/components/catalogue/product-grid";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Price } from "@/components/ui/price";
 import { t } from "@/content/strings";
-import { getDesignCards, getGarments, getThemes } from "@/lib/catalogue";
+import { getDesignCards, getGarments, getThemes, type ProductCardData } from "@/lib/catalogue";
+import { mixedCards } from "@/lib/catalogue/showcase";
 import { cn } from "@/lib/cn";
 import { storeJsonLd, websiteJsonLd } from "@/lib/seo";
 
@@ -29,18 +33,22 @@ export default function Home() {
       </Suspense>
       <Steps />
 
-      <section aria-labelledby="newest-heading" className="py-20 sm:py-28">
+      <section aria-labelledby="moving-heading" className="bg-surface-muted overflow-hidden py-20 sm:py-28">
         <Container>
           <SectionHead
             kicker={s.collectionKicker}
-            id="newest-heading"
-            title={s.newest}
-            body={s.newestBody}
-            link={{ href: "/shop", label: s.viewAll }}
+            id="moving-heading"
+            title={
+              <>
+                {s.marqueeTitle.before} <em>{s.marqueeTitle.accent}</em>.
+              </>
+            }
+            body={s.marqueeBody}
+            link={{ href: "/shop", label: s.exploreShop }}
           />
-          <div className="mt-12">
-            <Suspense fallback={<ProductGridSkeleton count={4} />}>
-              <NewestDesigns />
+          <div className="mt-10">
+            <Suspense fallback={<div className="h-80" />}>
+              <MovingDesigns />
             </Suspense>
           </div>
         </Container>
@@ -49,7 +57,10 @@ export default function Home() {
       <Suspense fallback={null}>
         <ThemeStrip />
       </Suspense>
-      <Manifesto />
+      <Suspense fallback={<Manifesto />}>
+        <ManifestoWithPhotos />
+      </Suspense>
+      <Audiences />
       <Closing />
     </>
   );
@@ -136,7 +147,9 @@ function Hero() {
             {h.heroAudience}
           </p>
         </div>
-        <HeroArt />
+        <Suspense fallback={<HeroArt />}>
+          <HeroPhotos />
+        </Suspense>
       </Container>
     </section>
   );
@@ -159,19 +172,70 @@ function HeroArt() {
           {h.heroCaption}
         </span>
       </div>
+      <HeroBadges />
+    </div>
+  );
+}
+
+function HeroBadges() {
+  return (
+    <>
       <span
         aria-hidden="true"
-        className="bg-yellow font-display text-fg absolute -top-6 -left-4 flex size-24 -rotate-12 items-center justify-center rounded-full p-3 text-center text-[0.625rem] leading-tight font-bold tracking-[0.12em] uppercase sm:size-28"
+        className="bg-yellow font-display text-fg absolute -top-6 -left-4 z-10 flex size-24 -rotate-12 items-center justify-center rounded-full p-3 text-center text-[0.625rem] leading-tight font-bold tracking-[0.12em] uppercase sm:size-28"
       >
         {h.heroBadge}
       </span>
       <span
         aria-hidden="true"
-        className="bg-red text-primary-fg font-display absolute top-[64%] -right-3 rotate-6 px-4 py-3 text-xs font-bold tracking-[0.14em] uppercase sm:top-[30%] sm:-right-4"
+        className="bg-red text-primary-fg font-display absolute top-[46%] -right-3 z-10 rotate-6 px-4 py-3 text-xs font-bold tracking-[0.14em] uppercase sm:-right-4"
       >
         {h.heroTag} ↗
       </span>
+    </>
+  );
+}
+
+/** Two real products from the collection, pinned on the peach board like prints. */
+async function HeroPhotos() {
+  await connection(); // catalogue data is read at request time, never during the build
+  const [main, second] = mixedCards(await getDesignCards("newest"), 2, { prefer: "T-Shirt" });
+  if (!main?.image || !second?.image) return <HeroArt />;
+  return (
+    <div className="relative mx-3 lg:order-1 lg:mx-0">
+      <div className="bg-peach relative aspect-[4/5]">
+        <HeroPrint card={main} className="top-[7%] left-[7%] w-[68%] -rotate-2" priority />
+        <HeroPrint card={second} className="right-[6%] bottom-[6%] w-[46%] rotate-3" />
+      </div>
+      <HeroBadges />
     </div>
+  );
+}
+
+function HeroPrint({
+  card,
+  className,
+  priority,
+}: {
+  card: ProductCardData;
+  className: string;
+  priority?: boolean;
+}) {
+  return (
+    <Link
+      href={card.href}
+      className={cn(
+        "bg-surface absolute p-2 transition-transform duration-300 hover:rotate-0 sm:p-3",
+        className,
+      )}
+    >
+      <div className="bg-surface-muted aspect-square overflow-hidden">
+        <CatalogueImg image={card.image!} priority={priority} sizes="(min-width: 1024px) 32vw, 66vw" />
+      </div>
+      <span className="kicker text-fg mt-2 block truncate">
+        {card.title} · {card.garmentName}
+      </span>
+    </Link>
   );
 }
 
@@ -278,10 +342,13 @@ function Steps() {
   );
 }
 
-async function NewestDesigns() {
+async function MovingDesigns() {
   await connection(); // catalogue data is read at request time, never during the build
-  const cards = (await getDesignCards("newest")).slice(0, 8);
-  return <ProductGrid cards={cards} />;
+  const cards = await getDesignCards("newest");
+  const moving = mixedCards(cards, 20);
+  // A strip needs photos; a catalogue without them (development, tests) gets the plain grid.
+  if (moving.length < 6) return <ProductGrid cards={cards.slice(0, 8)} />;
+  return <PhotoMarquee cards={moving} />;
 }
 
 async function ThemeStrip() {
@@ -310,10 +377,29 @@ async function ThemeStrip() {
   );
 }
 
-function Manifesto() {
+async function ManifestoWithPhotos() {
+  await connection();
+  // Different products from the hero's: skip the first few of the mix.
+  const photos = mixedCards(await getDesignCards("newest"), 10).slice(6, 10);
+  return <Manifesto photos={photos} />;
+}
+
+function Manifesto({ photos = [] }: { photos?: ProductCardData[] }) {
+  const lines = (
+    <p
+      aria-hidden="true"
+      className="font-display text-yellow text-[clamp(2.5rem,6vw,4.75rem)] leading-[0.9] font-bold tracking-[-0.07em] uppercase"
+    >
+      {s.manifestoLines.map((line) => (
+        <span key={line} className="block">
+          {line}
+        </span>
+      ))}
+    </p>
+  );
   return (
     <section aria-labelledby="studio-heading" className="on-dark bg-primary text-primary-fg py-20 sm:py-28">
-      <Container className="grid gap-12 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+      <Container className="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div>
           <p className="kicker text-yellow">{s.studioKicker}</p>
           <h2
@@ -327,16 +413,64 @@ function Manifesto() {
             {h.ctaMake}
           </ButtonLink>
         </div>
-        <p
-          aria-hidden="true"
-          className="font-display text-yellow text-[clamp(2.5rem,6vw,4.75rem)] leading-[0.9] font-bold tracking-[-0.07em] uppercase"
-        >
-          {s.manifestoLines.map((line) => (
-            <span key={line} className="block">
-              {line}
-            </span>
+        {photos.length === 4 ? (
+          <div className="relative">
+            <ul className="grid grid-cols-2 gap-2 sm:gap-3">
+              {photos.map((c) => (
+                <li key={c.href} className="bg-primary-hover aspect-square overflow-hidden">
+                  <CatalogueImg image={c.image!} sizes="(min-width: 1024px) 26vw, 50vw" />
+                </li>
+              ))}
+            </ul>
+            <p
+              aria-hidden="true"
+              className="kicker bg-primary text-yellow absolute right-3 bottom-3 border border-current px-4 py-3 leading-relaxed sm:right-5 sm:bottom-5"
+            >
+              {s.manifestoLines.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
+            </p>
+          </div>
+        ) : (
+          lines
+        )}
+      </Container>
+    </section>
+  );
+}
+
+const audienceTints = ["bg-surface", "bg-peach", "bg-primary-soft", "bg-yellow"];
+
+function Audiences() {
+  return (
+    <section aria-labelledby="audience-heading" className="bg-surface-muted py-20 sm:py-28">
+      <Container>
+        <SectionHead
+          kicker={s.audienceKicker}
+          id="audience-heading"
+          title={
+            <>
+              {s.audienceTitle.before} <em>{s.audienceTitle.accent}</em>.
+            </>
+          }
+          body={s.audienceBody}
+        />
+        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {s.audiences.map((a, i) => (
+            <li key={a.title} className={cn("flex min-h-64 flex-col p-6 sm:p-7", audienceTints[i])}>
+              <p className="kicker text-fg text-[0.625rem]">
+                {String(i + 1).padStart(2, "0")} / {a.tag}
+              </p>
+              <AudienceIcon index={i} className="text-red mt-8 size-9" />
+              <h3 className="text-fg mt-auto pt-8 text-xl leading-tight font-bold tracking-[-0.03em]">
+                {a.title}
+              </h3>
+              <p className="text-fg mt-2 text-sm">{a.body}</p>
+            </li>
           ))}
-        </p>
+        </ul>
       </Container>
     </section>
   );
