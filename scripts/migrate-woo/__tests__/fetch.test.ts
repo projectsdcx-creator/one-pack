@@ -74,7 +74,12 @@ describe("WooClient", () => {
 
   it("trims stray whitespace from pasted keys", async () => {
     const { fetchImpl, calls } = fakeWoo();
-    const client = new WooClient({ ...creds, consumerKey: " ck_test\n", consumerSecret: "cs_test \r\n", fetchImpl });
+    const client = new WooClient({
+      ...creds,
+      consumerKey: " ck_test\n",
+      consumerSecret: "cs_test \r\n",
+      fetchImpl,
+    });
     await client.getAll("wc/v3/products/tags", wooTag);
     expect(calls[0].auth).toBe(`Basic ${Buffer.from("ck_test:cs_test").toString("base64")}`);
   });

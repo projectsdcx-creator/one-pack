@@ -89,13 +89,15 @@ export class WooClient {
     let res: Response | undefined;
     try {
       res = await this.fetchImpl(target, { headers });
-    } catch (err) {
+    } catch {
       // Never print `target` or the error's own text: in query mode the URL holds the key.
       if (attempt >= 4) throw new Error(`Network error for ${url.pathname}`);
     }
     if (res?.ok) return res;
     if (res?.status === 401 && authenticated && this.authMode === "header") {
-      this.log("  WooCommerce refused the key in the Authorization header; retrying with it in the query string");
+      this.log(
+        "  WooCommerce refused the key in the Authorization header; retrying with it in the query string",
+      );
       this.authMode = "query";
       return this.request(url, authenticated, attempt);
     }
