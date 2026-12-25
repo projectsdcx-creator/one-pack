@@ -8,6 +8,7 @@ import { t } from "@/content/strings";
 import { countryName, formatDateTime, itemView } from "@/lib/admin/order-view";
 import { orderDetail } from "@/lib/admin/orders";
 import { requireAdmin } from "@/lib/admin/session";
+import { appUrl } from "@/lib/app-url";
 import { db } from "@/lib/db";
 
 type Props = PageProps<"/admin/orders/[number]/sheet">;
@@ -27,7 +28,7 @@ async function Sheet({ params }: Pick<Props, "params">) {
   const order = /^OP-\d{4}-[\w]+$/.test(number) ? await orderDetail(db, number) : null;
   if (!order) notFound();
   const copy = t.admin.orders;
-  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
+  const site = appUrl();
   const qr = await QRCode.toString(`${site}/admin/orders/${order.number}`, {
     type: "svg",
     margin: 0,

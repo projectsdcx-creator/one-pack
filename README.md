@@ -138,9 +138,9 @@ The server is an Oracle Cloud **Ampere A1** VM: ARM64, 2 OCPU, 12 GB RAM, Ubuntu
    On a brand-new VM it first waits for Ubuntu's first-boot package update to finish. It installs Docker and `age`, opens 80/443 in the server's own iptables (Oracle's Ubuntu image blocks them even when the security list allows them; don't enable `ufw`), adds 2 GB swap, creates the `deploy` user and `/opt/onepac`, and turns off SSH passwords. Safe to run again. For a private repo, copy the script over with `scp` instead of `curl`.
 
 5. As `deploy` (`sudo -iu deploy`), log in to GHCR once with a fine-grained token that has `read:packages` only: `docker login ghcr.io -u <github-user>`.
-6. Create the env files: `cd /opt/onepac && deploy/init-env.sh <github-owner>`. It writes `.env`, `.env.production` and `.env.staging` (`chmod 600`) with the database passwords, `AUTH_SECRET`s and the staging login generated, and the Stripe, R2 and Resend keys left blank. Paste those in with `nano`, then `deploy/init-env.sh --check` lists what's still empty (names only). The staging password is in `~/staging-password.txt`: store it and `shred -u` the file. `deploy/backup.env` is set up separately (see Backups). The files aren't on the server until the first deploy has copied `deploy/`, so for the very first time copy the script over with `scp`.
+6. Create the env files: `cd /opt/onepac && deploy/init-env.sh <github-owner>`. It writes `.env`, `.env.production` and `.env.staging` (`chmod 600`) with the database passwords, `AUTH_SECRET`s and the staging login generated, and the Stripe, R2 and Resend keys left blank. Paste those in with `nano`, or put them in the repository secrets and run the **Staging: set keys** workflow (it copies `R2_*`, `STAGING_STRIPE_*` and `STAGING_RESEND_API_KEY` into `.env.staging` without printing them). `deploy/init-env.sh --check` lists what's still empty (names only). The staging password is in `~/staging-password.txt`: store it and `shred -u` the file. `deploy/backup.env` is set up separately (see Backups). The files aren't on the server until the first deploy has copied `deploy/`, so for the very first time copy the script over with `scp`.
 7. **GitHub:** set the repository secrets from "GitHub settings" (`DEPLOY_HOST` = the reserved IP, `DEPLOY_USER=deploy`, `DEPLOY_SSH_KEY` = the private `onepac-deploy` key, `DEPLOY_KNOWN_HOSTS` = `ssh-keyscan -t ed25519 <ip>`).
-8. **Cloudflare:** A records for `onepac.shop`, `www`, `staging` → the reserved IP. Start them as **DNS only** (grey cloud) so Caddy can get its certificates, check `https://staging.onepac.shop` works, then switch them to **Proxied** and set SSL/TLS mode to **Full (strict)**. Until the `staging` record exists, staging can answer on a temporary name: set `STAGING_HOSTS=staging.onepac.shop, <ip-with-dashes>.sslip.io` in `/opt/onepac/.env` (sslip.io resolves that name to the IP; no account needed) and redeploy or run `docker compose up -d caddy`. Absolute links (canonical tags, Stripe return URLs) still point at onepac.shop, because `NEXT_PUBLIC_SITE_URL` is baked into the image.
+8. **Cloudflare:** A records for `onepac.shop`, `www`, `staging` → the reserved IP. Start them as **DNS only** (grey cloud) so Caddy can get its certificates, check `https://staging.onepac.shop` works, then switch them to **Proxied** and set SSL/TLS mode to **Full (strict)**. Until the `staging` record exists, staging can answer on a temporary name: set `STAGING_HOSTS=staging.onepac.shop, <ip-with-dashes>.sslip.io` in `/opt/onepac/.env` (sslip.io resolves that name to the IP; no account needed) and redeploy or run `docker compose up -d caddy`. Set `APP_URL` to the same temporary address (workflow **Staging: set keys**, input `app_url`) so Stripe returns customers there and emails link there; canonical tags keep pointing at onepac.shop.
 9. Run the **Build and deploy to staging** workflow. For production, run **Deploy to production**. After the first production deploy, load reference data:
 
    ```bash
@@ -150,6 +150,16 @@ The server is an Oracle Cloud **Ampere A1** VM: ARM64, 2 OCPU, 12 GB RAM, Ubuntu
 Staging is under the `staging` profile. Stop it after launch with `docker compose --profile staging stop app-staging db-staging`.
 
 ---
+
+## Stripe (payments)
+
+Stripe Checkout (hosted). Orders are created only by the signed webhook; the success page never creates one.
+
+1. **Account:** country **Switzerland** (TWINT needs a Swiss account), currency CHF. Staging uses **test mode** keys; production gets OnePac's **live** keys at launch.
+2. **Payment methods** (Dashboard → Settings → Payment methods): turn on Cards, TWINT and PayPal; Apple Pay and Google Pay come with cards. The code doesn't list methods, so Checkout shows whatever is on here for CHF.
+3. **Webhook** (Dashboard → Developers → Webhooks → Add destination): URL `https://<site>/api/stripe/webhook` (staging's Caddy lets this one path through without the basic-auth login), events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`. Its signing secret (`whsec_…`) is `STRIPE_WEBHOOK_SECRET`.
+4. **Keys:** `STRIPE_SECRET_KEY` (`sk_test_…`/`sk_live_…`), `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (`pk_…`, not needed by hosted Checkout but checked by the launch check). For staging, add them as repository secrets `STAGING_STRIPE_SECRET_KEY`, `STAGING_STRIPE_PUBLISHABLE_KEY`, `STAGING_STRIPE_WEBHOOK_SECRET` and run **Staging: set keys**.
+5. **Test:** pay with Stripe's test card `4242 4242 4242 4242` (any future date, any CVC) or test TWINT; the order appears in admin as Paid and the confirmation email goes out.
 
 ## Cloudflare R2 (uploads and catalogue images)
 

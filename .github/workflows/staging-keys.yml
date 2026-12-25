@@ -1,0 +1,88 @@
+# Copies keys from the repository secrets into the staging env file on the server and restarts
+# staging. The values go from GitHub's secret store over SSH (stdin) straight into
+# /opt/onepac/.env.staging (chmod 600); they are never printed, only the names of what's still
+# empty. Run by hand: Actions → "Staging: set keys" → Run workflow. Safe to run again.
+#
+# Repository secret → staging variable (each copied only when the secret is set):
+#   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY        → same names (the onepac-app R2 token)
+#   STAGING_STRIPE_SECRET_KEY                     → STRIPE_SECRET_KEY            (sk_test_…)
+#   STAGING_STRIPE_WEBHOOK_SECRET                 → STRIPE_WEBHOOK_SECRET        (whsec_…)
+#   STAGING_STRIPE_PUBLISHABLE_KEY                → NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY (pk_test_…)
+#   STAGING_RESEND_API_KEY                        → RESEND_API_KEY
+# Inputs (not secret): app_url → APP_URL, admin_alert_email → ADMIN_ALERT_EMAIL.
+# Production gets its own (live) keys at launch (docs/launch.md), never from here.
+name: "Staging: set keys"
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "APP_URL: where Stripe returns customers (e.g. https://140-86-194-85.sslip.io); blank = leave"
+        default: ""
+      admin_alert_email:
+        description: "ADMIN_ALERT_EMAIL: where new-order alerts go; blank = leave"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  set-keys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - name: Copy the keys to the server and restart staging
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          V_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          V_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          V_STRIPE_SECRET_KEY: ${{ secrets.STAGING_STRIPE_SECRET_KEY }}
+          V_STRIPE_WEBHOOK_SECRET: ${{ secrets.STAGING_STRIPE_WEBHOOK_SECRET }}
+          V_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STAGING_STRIPE_PUBLISHABLE_KEY }}
+          V_RESEND_API_KEY: ${{ secrets.STAGING_RESEND_API_KEY }}
+          V_APP_URL: ${{ inputs.app_url }}
+          V_ADMIN_ALERT_EMAIL: ${{ inputs.admin_alert_email }}
+        run: |
+          for v in DEPLOY_HOST DEPLOY_USER SSH_KEY KNOWN_HOSTS; do
+            [ -n "${!v}" ] || { echo "::error::Secret for $v is not set"; exit 1; }
+          done
+          if [ -n "$V_STRIPE_SECRET_KEY" ] && [[ "$V_STRIPE_SECRET_KEY" != sk_test_* && "$V_STRIPE_SECRET_KEY" != rk_test_* ]]; then
+            echo "::error::STAGING_STRIPE_SECRET_KEY must be a test key (sk_test_…). Live keys belong to production."
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' | sed 's/[[:space:]]*$//; /^$/d' > ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' | sed 's/[[:space:]]*$//; /^$/d' > ~/.ssh/known_hosts
+          lines=""
+          for name in R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET \
+                      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY RESEND_API_KEY APP_URL ADMIN_ALERT_EMAIL; do
+            var="V_$name"
+            value="$(printf '%s' "${!var}" | tr -d '\r\n ')"
+            if [ -n "$value" ]; then lines+="$name=$value"$'\n'; echo "will set: $name"; fi
+          done
+          [ -n "$lines" ] || { echo "::error::None of the secrets or inputs is set"; exit 1; }
+          # Key=value lines on stdin; the remote side replaces those keys in .env.staging only.
+          printf '%s' "$lines" | ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" '
+            set -euo pipefail
+            cd /opt/onepac
+            umask 077
+            cp .env.staging .env.staging.tmp
+            while IFS= read -r line; do
+              [ -n "$line" ] || continue
+              key="${line%%=*}"
+              grep -v "^${key}=" .env.staging.tmp > .env.staging.next || true
+              printf "%s\n" "$line" >> .env.staging.next
+              mv .env.staging.next .env.staging.tmp
+            done
+            chmod 600 .env.staging.tmp
+            mv .env.staging.tmp .env.staging
+            deploy/init-env.sh --check | grep -E "^\.env\.staging" || true
+            export APP_TAG=unset STAGING_TAG="$(cat deploy/.state/staging.current)"
+            docker compose --profile staging up -d --no-deps --wait app-staging
+          '
+          rm -f ~/.ssh/id_deploy

@@ -10,6 +10,8 @@ const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z.url(),
   NEXT_PUBLIC_SITE_URL: z.url(),
+  /** Optional runtime override of the site address for server-made links (src/lib/app-url.ts). */
+  APP_URL: z.url().optional(),
   AUTH_SECRET: z.string().min(32).optional(),
   STRIPE_SECRET_KEY: z.string().startsWith("sk_").optional(),
   STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_").optional(),

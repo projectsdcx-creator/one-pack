@@ -1,4 +1,5 @@
 import { handlePhotoJob, photoJob } from "@/lib/admin/new-design";
+import { appUrl } from "@/lib/app-url";
 import { db } from "@/lib/db";
 import { getMailer } from "@/lib/mail/mailer";
 import { handlePrintJob } from "@/lib/print/job";
@@ -34,7 +35,7 @@ export async function startWorkers(): Promise<void> {
   running = true;
   const boss = await getBoss();
   const ctx = {
-    siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+    siteUrl: appUrl(), // links in emails point at the server that sent them
     adminEmail: process.env.ADMIN_ALERT_EMAIL,
   };
   await boss.work(
