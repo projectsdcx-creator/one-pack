@@ -16,9 +16,13 @@ export function withQuery(path: string, query: Record<string, string | number | 
 }
 
 const chip =
-  "inline-flex h-9 items-center rounded-control border border-border-strong px-4 text-sm font-semibold text-primary hover:bg-primary-soft aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-fg";
+  "inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-control border border-border-strong px-4 text-sm font-semibold text-primary hover:bg-primary-soft aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-fg";
 
-/** Links rather than a form: works without JavaScript and every state has a URL. */
+/**
+ * Links rather than a form: works without JavaScript and every state has a URL.
+ * Phones get one row that scrolls sideways (edge to edge, past the page padding), so the
+ * products start on the first screen; wider screens wrap.
+ */
 export function FilterChips({
   label,
   items,
@@ -28,7 +32,7 @@ export function FilterChips({
 }) {
   return (
     <nav aria-label={label}>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {items.map((i) => (
           <li key={i.href}>
             <Link href={i.href} aria-current={i.current ? "page" : undefined} className={chip}>

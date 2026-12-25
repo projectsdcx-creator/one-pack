@@ -57,6 +57,15 @@
   /* Shape: square corners, no shadows */
   --radius-control: 0;
   --radius-card: 0;
+
+  /* Home-page photo strip. Used as motion-safe:animate-marquee only: the global
+     reduced-motion rule below shortens animations, which would make an endless one flicker. */
+  --animate-marquee: marquee 90s linear infinite;
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
 }
 
 /* Small uppercase label above headings ("kicker" / eyebrow). */

@@ -77,9 +77,10 @@ test("shipping page shows the configured rates", async ({ page }) => {
   await expect(table).toContainText("Free");
 });
 
-test("home shows new designs and themes", async ({ page }) => {
+test("home shows designs from the collection and themes", async ({ page }) => {
   await page.goto("/");
-  const fresh = page.getByRole("region", { name: "New designs" }).getByRole("article");
+  // The sample catalogue has no photos, so the photo strip falls back to the product grid.
+  const fresh = page.getByRole("region", { name: "Good ideas keep moving." }).getByRole("article");
   await expect(fresh.first()).toBeVisible();
   expect(await fresh.count()).toBeGreaterThanOrEqual(5);
   expect(await fresh.count()).toBeLessThanOrEqual(8);

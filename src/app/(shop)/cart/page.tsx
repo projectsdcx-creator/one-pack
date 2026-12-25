@@ -92,7 +92,7 @@ function CartLine({ line }: { line: PricedCart["lines"][number] }) {
         </p>
         {line.lowDpi && <p className="text-warning text-sm">{t.cart.lowDpi}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <form action={updateQuantity} className="flex items-center gap-2">
+          <form key={line.quantity} action={updateQuantity} className="flex items-center gap-2">
             <input type="hidden" name="itemId" value={line.itemId} />
             <label htmlFor={quantityId} className="text-sm">
               {t.cart.quantity}
@@ -142,7 +142,13 @@ function DeliveryForm({
       <h2 id="delivery-heading" className="text-xl">
         {t.cart.delivery}
       </h2>
-      <form action={setDelivery} className="mt-3 flex flex-col gap-4">
+      {/* Keyed by what's saved: React resets a form after its action, and a reset must show the
+          saved country and method, not the ones the page first loaded with. */}
+      <form
+        key={`${cart.country}:${cart.shipping?.id ?? ""}`}
+        action={setDelivery}
+        className="mt-3 flex flex-col gap-4"
+      >
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {t.cart.country}
           <AutoSubmitSelect
