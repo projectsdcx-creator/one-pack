@@ -6,6 +6,7 @@ import { t } from "@/content/strings";
 import { CheckoutError, createCheckout } from "@/lib/checkout/create";
 import { getGateway } from "@/lib/checkout/gateway";
 import { currentCartId } from "@/lib/cart/session";
+import { appUrl } from "@/lib/app-url";
 import { db } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -26,7 +27,7 @@ export async function startCheckout(_prev: CheckoutState, form: FormData): Promi
     ({ url } = await createCheckout(db, gateway, {
       cartId,
       termsAccepted: form.get("terms") === "on",
-      siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+      siteUrl: appUrl(), // Stripe returns the customer here: the address this server runs on
     }));
   } catch (err) {
     if (err instanceof CheckoutError) return { message: err.message };
