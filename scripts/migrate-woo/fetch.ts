@@ -33,13 +33,24 @@ export interface FetchOptions {
 export class WooClient {
   private readonly fetchImpl: typeof fetch;
   private readonly authHeader: string;
+  private readonly consumerKey: string;
+  private readonly consumerSecret: string;
+  /**
+   * How credentials are sent. Basic auth in a header first; some hosts (LiteSpeed/Apache
+   * setups such as Hostinger's) drop the Authorization header, so on a 401 the client
+   * switches to query parameters, as WooCommerce's REST docs suggest for those servers.
+   */
+  private authMode: "header" | "query" = "header";
   private readonly perPage: number;
   private readonly retryDelayMs: number;
   private readonly log: (msg: string) => void;
 
   constructor(private readonly opts: FetchOptions) {
     this.fetchImpl = opts.fetchImpl ?? fetch;
-    this.authHeader = `Basic ${Buffer.from(`${opts.consumerKey}:${opts.consumerSecret}`).toString("base64")}`;
+    // Keys pasted into CI secrets or .env often carry a stray space or line break.
+    this.consumerKey = opts.consumerKey.trim();
+    this.consumerSecret = opts.consumerSecret.trim();
+    this.authHeader = `Basic ${Buffer.from(`${this.consumerKey}:${this.consumerSecret}`).toString("base64")}`;
     this.perPage = opts.perPage ?? 100;
     this.retryDelayMs = opts.retryDelayMs ?? 1000;
     this.log = opts.log ?? (() => {});
@@ -69,14 +80,34 @@ export class WooClient {
 
   private async request(url: URL, authenticated: boolean, attempt = 1): Promise<Response> {
     const headers: Record<string, string> = { Accept: "application/json" };
-    if (authenticated) headers.Authorization = this.authHeader;
+    const target = new URL(url);
+    if (authenticated && this.authMode === "header") headers.Authorization = this.authHeader;
+    if (authenticated && this.authMode === "query") {
+      target.searchParams.set("consumer_key", this.consumerKey);
+      target.searchParams.set("consumer_secret", this.consumerSecret);
+    }
     let res: Response | undefined;
     try {
-      res = await this.fetchImpl(url, { headers });
-    } catch (err) {
-      if (attempt >= 4) throw new Error(`Network error for ${url.pathname}: ${(err as Error).message}`);
+      res = await this.fetchImpl(target, { headers });
+    } catch {
+      // Never print `target` or the error's own text: in query mode the URL holds the key.
+      if (attempt >= 4) throw new Error(`Network error for ${url.pathname}`);
     }
     if (res?.ok) return res;
+    if (res?.status === 401 && authenticated && this.authMode === "header") {
+      this.log(
+        "  WooCommerce refused the key in the Authorization header; retrying with it in the query string",
+      );
+      this.authMode = "query";
+      return this.request(url, authenticated, attempt);
+    }
+    if (res?.status === 401 && authenticated) {
+      throw new Error(
+        `WooCommerce request failed: 401 Unauthorized for ${url.pathname}. ` +
+          "Check WOO_CONSUMER_KEY (ck_…) and WOO_CONSUMER_SECRET (cs_…) are from the same key, copied in full, " +
+          "and that the key's user is an administrator with Read access.",
+      );
+    }
     const retryable = !res || res.status === 429 || res.status >= 500;
     if (retryable && attempt < 4) {
       const delay = this.retryDelayMs * 2 ** (attempt - 1);
@@ -84,7 +115,7 @@ export class WooClient {
       await new Promise((r) => setTimeout(r, delay));
       return this.request(url, authenticated, attempt + 1);
     }
-    // Only the path is printed: credentials are in a header, never in the URL.
+    // Only the path is printed: in query mode the full URL contains the key.
     throw new Error(`WooCommerce request failed: ${res?.status} ${res?.statusText} for ${url.pathname}`);
   }
 }
