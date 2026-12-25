@@ -93,7 +93,8 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
                   onClick={() => setManualImage(i)}
                   aria-pressed={i === active}
                   className={cn(
-                    "rounded-control size-16 overflow-hidden border-2 border-transparent",
+                    // relative: keeps the sr-only label inside the sideways-scrolling row (no page overflow)
+                    "rounded-control relative size-16 overflow-hidden border-2 border-transparent",
                     i === active && "border-primary",
                   )}
                 >
