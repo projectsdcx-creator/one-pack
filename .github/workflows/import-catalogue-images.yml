@@ -6,14 +6,22 @@
 # Needs repository secrets: WOO_CONSUMER_KEY, WOO_CONSUMER_SECRET (read-only WooCommerce key),
 # R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (the onepac-app token).
 # No customer data: orders are not fetched, and nothing from the snapshot is kept.
+#
+# load_staging: also load the catalogue into the staging database on the server, through an SSH
+# tunnel (uses the DEPLOY_* secrets; no WooCommerce or R2 keys are put on the server). Images are
+# already in R2 by then, so that part only records them.
 name: Import catalogue images to R2
 
 on:
   workflow_dispatch:
     inputs:
       public_url:
-        description: R2_PUBLIC_URL the image URLs will use (only the throwaway database stores it)
+        description: R2_PUBLIC_URL for image URLs. With load_staging, use the one staging uses (design previews store it)
         default: https://files.onepac.shop
+      load_staging:
+        description: Also load the catalogue into the staging database on the server
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -71,6 +79,43 @@ jobs:
         run: pnpm migrate:woo apply
       - name: Copy images to R2
         run: pnpm migrate:woo images
+      - name: Staging - connect to its database (SSH tunnel)
+        if: inputs.load_staging
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          [ -n "$DEPLOY_HOST" ] || { echo "::error::DEPLOY_HOST is not set"; exit 1; }
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' | sed 's/[[:space:]]*$//; /^$/d' > ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' | sed 's/[[:space:]]*$//; /^$/d' > ~/.ssh/known_hosts
+          target="$DEPLOY_USER@$DEPLOY_HOST"
+          ssh_() { ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$target" "$@"; }
+          # The staging database URL (with its generated password) is read from the server, masked,
+          # and pointed at the tunnel. It is never printed.
+          url="$(ssh_ "grep -E '^DATABASE_URL=' /opt/onepac/.env.staging | head -1 | cut -d= -f2-")"
+          [ -n "$url" ] || { echo "::error::No DATABASE_URL in /opt/onepac/.env.staging"; exit 1; }
+          echo "::add-mask::$url"
+          pass="$(sed -E 's#^[a-z]+://[^:]+:([^@]*)@.*#\1#' <<<"$url")"
+          echo "::add-mask::$pass"
+          ip="$(ssh_ 'cd /opt/onepac && c=$(docker compose --profile staging ps -q db-staging 2>/dev/null) && docker inspect -f "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}" $c' | awk '{print $1}')"
+          [ -n "$ip" ] || { echo "::error::The db-staging container isn't running"; exit 1; }
+          ssh -i ~/.ssh/id_deploy -o BatchMode=yes -o ExitOnForwardFailure=yes -f -N -L "15432:$ip:5432" "$target"
+          echo "STAGING_DATABASE_URL=$(sed -E 's#@[^/]+/#@127.0.0.1:15432/#' <<<"$url")" >> "$GITHUB_ENV"
+      - name: Staging - load designs, listings and image rows
+        if: inputs.load_staging
+        run: DATABASE_URL="$STAGING_DATABASE_URL" pnpm migrate:woo apply
+      - name: Staging - record the images (already in R2)
+        if: inputs.load_staging
+        run: DATABASE_URL="$STAGING_DATABASE_URL" pnpm migrate:woo images
+      - name: Staging - disconnect
+        if: always() && inputs.load_staging
+        run: |
+          pkill -f "15432:" || true
+          rm -f ~/.ssh/id_deploy
       - name: Summary
         if: always()
         run: |
