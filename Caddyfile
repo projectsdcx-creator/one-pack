@@ -32,7 +32,9 @@ onepac.shop {
 	reverse_proxy app:3000
 }
 
-staging.onepac.shop {
+# Staging addresses: STAGING_HOSTS in /opt/onepac/.env (comma-separated). Until onepac.shop's DNS has a
+# "staging" record, add a temporary name such as 140-86-194-85.sslip.io (it resolves to that IP).
+{$STAGING_HOSTS:staging.onepac.shop} {
 	import common
 	header X-Robots-Tag "noindex, nofollow"
 
