@@ -3,12 +3,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { fetchSnapshot, loadSnapshot, saveSnapshot, WooClient } from "../fetch";
-import { wooProduct, wooTag, wpPage } from "../woo-schema";
+import { wooCategory, wooProduct, wooTag, wpPage } from "../woo-schema";
 import { fixtureSnapshot } from "./fixtures/snapshot";
 
 /** A fake WooCommerce server backed by the fixture snapshot. */
-function fakeWoo(opts: { failFirst?: number } = {}) {
-  const calls: { path: string; page: number; auth: string | null }[] = [];
+function fakeWoo(opts: { failFirst?: number; dropAuthHeader?: boolean; rejectAll?: boolean } = {}) {
+  const calls: { path: string; page: number; auth: string | null; queryKey: string | null }[] = [];
   let failures = opts.failFirst ?? 0;
   const data: Record<string, unknown[]> = {
     "/wp-json/wc/v3/products": fixtureSnapshot.products,
@@ -24,7 +24,16 @@ function fakeWoo(opts: { failFirst?: number } = {}) {
     const url = new URL(String(input));
     const page = Number(url.searchParams.get("page"));
     const perPage = Number(url.searchParams.get("per_page"));
-    calls.push({ path: url.pathname, page, auth: new Headers(init?.headers).get("authorization") });
+    const auth = new Headers(init?.headers).get("authorization");
+    const queryKey = url.searchParams.get("consumer_key");
+    calls.push({ path: url.pathname, page, auth, queryKey });
+    const wc = url.pathname.startsWith("/wp-json/wc/");
+    const authorised =
+      (!opts.dropAuthHeader && auth !== null) ||
+      (queryKey === "ck_test" && url.searchParams.get("consumer_secret") === "cs_test");
+    if (wc && (opts.rejectAll || !authorised)) {
+      return new Response(JSON.stringify({ code: "woocommerce_rest_cannot_view" }), { status: 401 });
+    }
     if (failures > 0) {
       failures--;
       return new Response("busy", { status: 503 });
@@ -61,6 +70,37 @@ describe("WooClient", () => {
     await client.getAll("wp/v2/pages", wpPage);
     expect(calls[0].auth).toBe(`Basic ${Buffer.from("ck_test:cs_test").toString("base64")}`);
     expect(calls[1].auth).toBeNull();
+  });
+
+  it("trims stray whitespace from pasted keys", async () => {
+    const { fetchImpl, calls } = fakeWoo();
+    const client = new WooClient({ ...creds, consumerKey: " ck_test\n", consumerSecret: "cs_test \r\n", fetchImpl });
+    await client.getAll("wc/v3/products/tags", wooTag);
+    expect(calls[0].auth).toBe(`Basic ${Buffer.from("ck_test:cs_test").toString("base64")}`);
+  });
+
+  it("falls back to query-string credentials when the host drops the Authorization header", async () => {
+    const { fetchImpl, calls } = fakeWoo({ dropAuthHeader: true });
+    const logs: string[] = [];
+    const client = new WooClient({ ...creds, fetchImpl, log: (m) => logs.push(m) });
+    expect(await client.getAll("wc/v3/products/tags", wooTag)).toHaveLength(2);
+    await client.getAll("wc/v3/products/categories", wooCategory);
+    expect(calls[0].auth).not.toBeNull();
+    expect(calls[1]).toMatchObject({ auth: null, queryKey: "ck_test" });
+    expect(calls[2]).toMatchObject({ auth: null, queryKey: "ck_test" }); // stays in query mode
+    expect(logs.join("\n")).not.toContain("cs_test");
+  });
+
+  it("explains a rejected key without leaking it", async () => {
+    const { fetchImpl, calls } = fakeWoo({ rejectAll: true });
+    const err = await new WooClient({ ...creds, fetchImpl })
+      .getAll("wc/v3/products/tags", wooTag)
+      .catch((e: Error) => e);
+    expect(String(err)).toContain("401");
+    expect(String(err)).toContain("administrator");
+    expect(String(err)).not.toContain("cs_test");
+    expect(String(err)).not.toContain("ck_test");
+    expect(calls).toHaveLength(2);
   });
 
   it("retries 5xx responses with backoff", async () => {
