@@ -89,6 +89,7 @@ async function Design({ params }: Pick<Props, "params">) {
             </label>
             <AdminInput label={copy.tags} name="tags" defaultValue={design.tags.join(", ")} maxLength={600} />
             <AdminCheckbox label={copy.active} name="active" defaultChecked={design.active} />
+            <AdminCheckbox label={copy.featured} name="featured" defaultChecked={design.featured} />
             <AdminCheckbox
               label={copy.hiddenForLicensing}
               name="hiddenForLicensing"

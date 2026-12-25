@@ -378,6 +378,7 @@ export const en = {
       filters: {
         all: "All designs",
         visible: "Visible in the shop",
+        featured: "Featured on the home page",
         "hidden-licensing": "Hidden for licensing",
         inactive: "Switched off",
         "no-artwork": "Missing print artwork",
@@ -391,6 +392,7 @@ export const en = {
       hiddenLicensing: "Hidden: licensing",
       inactive: "Off",
       noArtwork: "No artwork",
+      featuredBadge: "Featured",
       none: "No designs match.",
       edit: (title: string) => `Edit ${title}`,
       back: "All designs",
@@ -400,6 +402,7 @@ export const en = {
       tags: "Tags (comma-separated)",
       active: "Active (switch off to remove it from the shop everywhere)",
       hiddenForLicensing: "Hidden for licensing (brand or character we may not have the rights to)",
+      featured: "Featured on the home page (shown first in the hero and the photo strip)",
       licensingNote: "Licensing note",
       save: "Save design",
       garments: "Garments (product pages)",

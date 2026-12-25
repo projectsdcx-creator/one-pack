@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ProductCardData } from "../queries";
 import { mixedCards } from "../showcase";
 
-const card = (title: string, garmentName: string, image = true): ProductCardData => ({
+const card = (title: string, garmentName: string, image = true, featured = false): ProductCardData => ({
   href: `/p/${garmentName}/${title}`,
   title,
   garmentName,
@@ -11,6 +11,7 @@ const card = (title: string, garmentName: string, image = true): ProductCardData
   image: image ? { src: `${title}.webp`, alt: title } : null,
   otherGarmentCount: 0,
   createdAt: "2026-12-01T00:00:00.000Z",
+  featured,
 });
 
 describe("mixedCards", () => {
@@ -45,5 +46,20 @@ describe("mixedCards", () => {
   it("returns fewer when there aren't enough", () => {
     expect(mixedCards(cards, 50)).toHaveLength(5);
     expect(mixedCards([], 4)).toEqual([]);
+  });
+
+  it("puts featured designs first, the preferred garment's first", () => {
+    const withFeatured = [
+      ...cards,
+      card("Featured cap", "Cap", true, true),
+      card("Featured tee", "T-Shirt", true, true),
+      card("Featured, no photo", "T-Shirt", false, true),
+    ];
+    expect(mixedCards(withFeatured, 4, { prefer: "T-Shirt" }).map((c) => c.title)).toEqual([
+      "Featured tee",
+      "Featured cap",
+      "Tiger",
+      "Wales (2)",
+    ]);
   });
 });

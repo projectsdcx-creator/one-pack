@@ -92,6 +92,7 @@ describe.skipIf(!url)("catalogue admin (database)", () => {
         active: true,
         hiddenForLicensing: true,
         licensingNote: "DC Comics",
+        featured: true,
       },
       actorId,
     );
@@ -100,11 +101,13 @@ describe.skipIf(!url)("catalogue admin (database)", () => {
       title: `Admin Test ${tag} Batman`,
       tags: ["hero", "comic"],
       hiddenForLicensing: true,
+      featured: true,
     });
     expect((await listDesigns(db, { q: tag, filter: "hidden-licensing" })).total).toBe(1);
     expect((await listDesigns(db, { q: tag, filter: "visible" })).total).toBe(0);
     const log = await db.auditLog.findFirstOrThrow({ where: { entityId: d.id, action: "design.updated" } });
     expect(Object.keys(log.data as object).sort()).toEqual([
+      "featured",
       "hiddenForLicensing",
       "licensingNote",
       "tags",

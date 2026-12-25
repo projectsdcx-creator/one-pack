@@ -71,6 +71,7 @@ export async function saveDesignAction(_prev: FormState, form: FormData): Promis
         active: checkbox(form, "active"),
         hiddenForLicensing: checkbox(form, "hiddenForLicensing"),
         licensingNote: v.licensingNote || null,
+        featured: checkbox(form, "featured"),
       },
       admin.id,
     );
