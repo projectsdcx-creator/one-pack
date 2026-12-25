@@ -158,11 +158,12 @@ export async function priceCart(db: Db, cartId: string): Promise<PricedCart | nu
                   hiddenForLicensing: true,
                 },
               },
+              // A few photos, so the line can show the one of the colour in the cart.
               images: {
                 where: { r2Key: { not: null } },
                 orderBy: { sortOrder: "asc" },
-                take: 1,
-                select: { r2Key: true, alt: true },
+                take: 12,
+                select: { r2Key: true, alt: true, colour: { select: { code: true } } },
               },
             },
           },
@@ -197,7 +198,8 @@ export async function priceCart(db: Db, cartId: string): Promise<PricedCart | nu
         unavailable.push({ itemId: item.id, title });
         continue;
       }
-      const img = item.listing.images[0];
+      const imgs = item.listing.images;
+      const img = imgs.find((i) => i.colour?.code === v.colour.code) ?? imgs[0];
       lines.push({
         itemId: item.id,
         kind: "listing",

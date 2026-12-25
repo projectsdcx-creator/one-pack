@@ -14,7 +14,12 @@ export interface StudioConfig {
   sizes: string[];
   price: { fromRappen: number; varies: boolean };
   secondSideSurchargeRappen: number;
-  readyDesigns: { id: string; title: string; previewUrl: string }[];
+  /**
+   * Ready-made designs: only those with print-ready artwork. Imported designs have only
+   * product photos (a whole garment), which must never be placed on a shirt.
+   * `imageUrl` is the artwork that goes on the canvas; `thumbUrl` is for the picker.
+   */
+  readyDesigns: { id: string; title: string; imageUrl: string; thumbUrl: string }[];
 }
 
 /**
@@ -53,10 +58,10 @@ export async function getStudioConfig(): Promise<StudioConfig | null> {
   const [surcharge, designs] = await Promise.all([
     getSetting("pricing.secondSideSurchargeRappen"),
     db.design.findMany({
-      where: { ...visibleDesign, previewUrl: { not: null }, listings: { some: visibleListing } },
+      where: { ...visibleDesign, artworkUrl: { not: null }, listings: { some: visibleListing } },
       orderBy: { title: "asc" },
       take: 60,
-      select: { id: true, title: true, previewUrl: true },
+      select: { id: true, title: true, artworkUrl: true, previewUrl: true },
     }),
   ]);
 
@@ -83,6 +88,11 @@ export async function getStudioConfig(): Promise<StudioConfig | null> {
       garment.variants.map((v) => v.priceDeltaRappen),
     ),
     secondSideSurchargeRappen: surcharge,
-    readyDesigns: designs.map((d) => ({ id: d.id, title: d.title, previewUrl: d.previewUrl! })),
+    readyDesigns: designs.map((d) => ({
+      id: d.id,
+      title: d.title,
+      imageUrl: d.artworkUrl!,
+      thumbUrl: d.previewUrl ?? d.artworkUrl!,
+    })),
   };
 }

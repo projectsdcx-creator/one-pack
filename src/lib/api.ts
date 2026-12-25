@@ -6,6 +6,15 @@ export function apiError(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/** For customer-facing routes when file storage isn't set up (503, a message people can act on). */
+export function storageUnavailable() {
+  return apiError(
+    503,
+    "STORAGE_UNAVAILABLE",
+    "Saving images isn't available right now. Please try again later or contact us.",
+  );
+}
+
 export async function readJson<T>(request: Request, schema: z.ZodType<T>, maxBytes: number) {
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > maxBytes) return { error: apiError(413, "TOO_LARGE", "Request too large") } as const;

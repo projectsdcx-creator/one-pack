@@ -698,11 +698,19 @@ function collectImages(
   altBase: string,
 ): PlannedImage[] {
   const images: PlannedImage[] = [];
-  const seen = new Set<string>();
+  const bySrc = new Map<string, PlannedImage>();
   const push = (src: string, alt: string, colourCode: string | null) => {
-    if (seen.has(src)) return;
-    seen.add(src);
-    images.push({ sourceUrl: src, alt: alt || altBase, colourCode, sortOrder: images.length });
+    const seen = bySrc.get(src);
+    if (seen) {
+      // WooCommerce lists a colour's photo twice: in the product gallery (no colour) and on the
+      // colour variation. Keep one image, but give it the colour, so the product page and the
+      // cart can show the photo of the colour the customer picked.
+      if (!seen.colourCode && colourCode) seen.colourCode = colourCode;
+      return;
+    }
+    const image = { sourceUrl: src, alt: alt || altBase, colourCode, sortOrder: images.length };
+    bySrc.set(src, image);
+    images.push(image);
   };
   for (const { product } of products) {
     for (const img of product.images) push(img.src, decodeEntities(img.alt), null);

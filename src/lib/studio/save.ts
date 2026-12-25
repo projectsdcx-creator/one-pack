@@ -73,8 +73,9 @@ export async function saveCustomisation(
       select: { id: true, r2Key: true, mimeType: true, widthPx: true },
     }),
     db.design.findMany({
-      where: { id: { in: designIds }, ...visibleDesign, previewUrl: { not: null } },
-      select: { id: true, previewUrl: true },
+      // Same rule as the picker (config.ts): only designs with print-ready artwork.
+      where: { id: { in: designIds }, ...visibleDesign, artworkUrl: { not: null } },
+      select: { id: true, artworkUrl: true },
     }),
   ]);
   const lookups = {
@@ -88,7 +89,7 @@ export async function saveCustomisation(
         },
       ]),
     ),
-    designs: new Map(designs.map((d) => [d.id, { id: d.id, url: d.previewUrl! }])),
+    designs: new Map(designs.map((d) => [d.id, { id: d.id, url: d.artworkUrl! }])),
   };
 
   const clean: Partial<Record<Side, SanitizedSide>> = {};

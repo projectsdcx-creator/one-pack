@@ -58,6 +58,27 @@ describe.skipIf(!url)("priceCart (database)", () => {
     });
     const tee = await db.listing.create({ data: { designId: afro.id, garmentId: g.TSHIRT.id } });
     const hiddenTee = await db.listing.create({ data: { designId: hidden.id, garmentId: g.TSHIRT.id } });
+    // The white photo comes first; a black T-shirt in the cart must still show the black one.
+    await db.listingImage.createMany({
+      data: [
+        {
+          listingId: tee.id,
+          sourceUrl: "https://old/w.jpg",
+          r2Key: "catalogue/white",
+          alt: "White",
+          sortOrder: 0,
+          colourId: colour.WHITE.id,
+        },
+        {
+          listingId: tee.id,
+          sourceUrl: "https://old/b.jpg",
+          r2Key: "catalogue/black",
+          alt: "Black",
+          sortOrder: 1,
+          colourId: colour.BLACK.id,
+        },
+      ],
+    });
     const custom = await db.customisation.create({
       data: {
         garmentId: g.TSHIRT.id,
@@ -118,6 +139,12 @@ describe.skipIf(!url)("priceCart (database)", () => {
     expect(cart.subtotalRappen).toBe(17_797);
     expect(cart.itemCount).toBe(3);
     expect(cart.lowDpi).toBe(true);
+  });
+
+  it("shows the photo of the colour in the cart", async () => {
+    const cart = (await priceCart(db, ids.cart))!;
+    const line = cart.lines.find((l) => l.kind === "listing")!;
+    expect(line.image?.src).toContain("catalogue/black/");
   });
 
   it("leaves products that are no longer sold out of the totals", async () => {

@@ -78,6 +78,22 @@ describe("transform: designs and listings", () => {
     ]);
     expect(tee.images[2].alt).toBe("Afro Pride T-Shirt in White");
   });
+
+  it("gives a gallery photo the colour of the variation that uses it (one image, not two)", () => {
+    // The live shop lists every colour photo in the gallery AND on the colour variation.
+    const snapshot = structuredClone(fixtureSnapshot);
+    const product = snapshot.products.find((p) => p.id === 101)!;
+    const blackPhoto = snapshot.variations["101"][0].image!;
+    product.images = [product.images[0], { ...blackPhoto }];
+    const tee = transform(snapshot, mapping, refs).listings.find(
+      (l) => l.designSlug === "afro-pride" && l.garmentCode === "TSHIRT",
+    )!;
+    expect(tee.images.map((i) => [i.sourceUrl.split("/").pop(), i.colourCode, i.sortOrder])).toEqual([
+      ["p101.jpg", null, 0],
+      ["afro-black.jpg", "BLACK", 1],
+      ["afro-white.jpg", "WHITE", 2],
+    ]);
+  });
 });
 
 describe("transform: redirects", () => {
