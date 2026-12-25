@@ -134,6 +134,8 @@ model Design {
   /// Licensed-brand designs (NBA, Batman, …) are imported hidden (CLAUDE.md rule 5.6).
   hiddenForLicensing Boolean  @default(false)
   licensingNote      String?
+  /// Picked by staff for the home page (hero, photo strip); featured designs go first there.
+  featured           Boolean  @default(false)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 

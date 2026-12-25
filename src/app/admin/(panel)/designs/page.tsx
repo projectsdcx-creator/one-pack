@@ -148,6 +148,7 @@ async function Designs({ searchParams }: Pick<Props, "searchParams">) {
                     ) : (
                       <Badge tone="success">{copy.visible}</Badge>
                     )}
+                    {d.featured && <Badge tone="success">{copy.featuredBadge}</Badge>}
                     {!d.artworkUrl && <Badge>{copy.noArtwork}</Badge>}
                   </span>
                 </td>

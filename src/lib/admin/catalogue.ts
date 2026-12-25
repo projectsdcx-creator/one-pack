@@ -38,7 +38,14 @@ export function parseChfDelta(input: string): number | null {
 
 // ── Designs ──────────────────────────────────────────────────────────────────
 
-export const DESIGN_FILTERS = ["all", "visible", "hidden-licensing", "inactive", "no-artwork"] as const;
+export const DESIGN_FILTERS = [
+  "all",
+  "visible",
+  "featured",
+  "hidden-licensing",
+  "inactive",
+  "no-artwork",
+] as const;
 export type DesignFilter = (typeof DESIGN_FILTERS)[number];
 export const DESIGNS_PER_PAGE = 50;
 
@@ -63,6 +70,7 @@ export async function listDesigns(
     ...(opts.filter === "hidden-licensing" ? { hiddenForLicensing: true } : {}),
     ...(opts.filter === "inactive" ? { active: false } : {}),
     ...(opts.filter === "no-artwork" ? { artworkUrl: null } : {}),
+    ...(opts.filter === "featured" ? { featured: true } : {}),
   };
   const page = Math.max(1, Math.floor(opts.page ?? 1));
   const [rows, total] = await Promise.all([
@@ -80,6 +88,7 @@ export async function listDesigns(
         artworkUrl: true,
         active: true,
         hiddenForLicensing: true,
+        featured: true,
         theme: { select: { name: true } },
         _count: { select: { listings: true } },
       },
@@ -118,6 +127,8 @@ export interface DesignInput {
   active: boolean;
   hiddenForLicensing: boolean;
   licensingNote: string | null;
+  /** Shown first on the home page. */
+  featured: boolean;
 }
 
 export async function updateDesign(db: Db, id: string, input: DesignInput, actorId: string): Promise<void> {
@@ -131,6 +142,7 @@ export async function updateDesign(db: Db, id: string, input: DesignInput, actor
     active: input.active,
     hiddenForLicensing: input.hiddenForLicensing,
     licensingNote: input.licensingNote?.trim() || null,
+    featured: input.featured,
   };
   const changed = Object.fromEntries(
     Object.entries(data).filter(

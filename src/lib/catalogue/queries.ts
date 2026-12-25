@@ -51,6 +51,8 @@ export interface ProductCardData {
   otherGarmentCount: number;
   /** For sorting. */
   createdAt: string;
+  /** Picked by staff for the home page. */
+  featured: boolean;
 }
 
 export interface VariantOption {
@@ -118,7 +120,7 @@ const cardListingSelect = {
 type CardListing = Prisma.ListingGetPayload<{ select: typeof cardListingSelect }>;
 
 function toCard(
-  design: { slug: string; title: string; previewUrl: string | null; createdAt: Date },
+  design: { slug: string; title: string; previewUrl: string | null; createdAt: Date; featured?: boolean },
   listing: CardListing,
   prices: Map<string, { fromRappen: number; varies: boolean }>,
   otherGarmentCount: number,
@@ -137,6 +139,7 @@ function toCard(
       catalogueImage({ url: design.previewUrl }, alt),
     otherGarmentCount,
     createdAt: design.createdAt.toISOString(),
+    featured: design.featured ?? false,
   };
 }
 
@@ -224,6 +227,7 @@ export async function listDesignCards(
         title: true,
         previewUrl: true,
         createdAt: true,
+        featured: true,
         listings: { where: visibleListing, select: cardListingSelect },
       },
     }),
@@ -245,7 +249,7 @@ export async function listGarmentCards(db: Db, garmentSlug: string, sort: Sort):
       where: { ...visibleListing, garment: { slug: garmentSlug, active: true } },
       select: {
         ...cardListingSelect,
-        design: { select: { slug: true, title: true, previewUrl: true, createdAt: true } },
+        design: { select: { slug: true, title: true, previewUrl: true, createdAt: true, featured: true } },
       },
     }),
     garmentPrices(db),

@@ -327,3 +327,8 @@ Replaces Hostinger KVM 1, at Pikfusion's request.
 
 **Decision:** Caddy's staging site reads its addresses from `STAGING_HOSTS` (server `.env`), default `staging.onepac.shop`. While onepac.shop's DNS (at Hostinger) has no `staging` record, staging also answers on `140-86-194-85.sslip.io`, which resolves to the server's IP and gets a normal Let's Encrypt certificate.
 **Why:** The DNS for onepac.shop is managed in OnePac's Hostinger account, which we can't edit yet; this lets the team review staging now. Drop the sslip.io name once the real record exists.
+
+## 2026-12-26: Featured designs for the home page
+
+**Decision:** Designs have a `featured` flag (admin → Designs → a design → "Featured on the home page"; list filter "Featured on the home page"). The home page's hero, photo strip and studio-section mosaic take featured designs first (the hero prefers featured T-shirts), then fill up with a mix where garments take turns and near-duplicate titles ("Wales (1)/(2)") are skipped.
+**Why:** The automatic pick put designs like "OG Original Gangster (3)" in the hero. OnePac should choose what the shop leads with; without a choice the page still looks varied.
