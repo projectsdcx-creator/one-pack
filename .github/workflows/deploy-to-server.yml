@@ -45,9 +45,20 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          umask 077
+          # Secrets pasted on Windows or copied from a terminal often pick up \r line
+          # endings or trailing spaces, which OpenSSH rejects ("error in libcrypto").
+          # The key may also be given base64-encoded on one line (base64 -w0 <keyfile>).
+          key="$(printf '%s\n' "$SSH_KEY" | tr -d '\r' | sed 's/[[:space:]]*$//; /^$/d')"
+          if ! grep -q -- '-----BEGIN' <<<"$key"; then
+            key="$(printf '%s' "$key" | tr -d ' \n' | base64 -d 2>/dev/null | tr -d '\r')" || key=""
+          fi
+          printf '%s\n' "$key" > ~/.ssh/id_ed25519
+          if ! ssh-keygen -y -f ~/.ssh/id_ed25519 >/dev/null 2>&1; then
+            echo "::error::DEPLOY_SSH_KEY is not a readable private key. Paste the whole key, from -----BEGIN to -----END, or its base64 -w0 form."
+            exit 1
+          fi
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' | sed 's/[[:space:]]*$//; /^$/d' > ~/.ssh/known_hosts
       - name: Upload compose files and scripts
         run: |
           ssh "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH/deploy'"
