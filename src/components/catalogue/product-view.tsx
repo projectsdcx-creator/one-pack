@@ -36,15 +36,23 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
   const actionsRef = useRef<HTMLDivElement>(null);
   // Phones: a bar fixed to the bottom of the screen while the real button is still below it
   // (not once scrolled past, so it never covers the footer).
-  const [showBar, setShowBar] = useState(false);
+  // Only after the visitor has scrolled, so on load there's one button and one price.
+  const [actionsBelow, setActionsBelow] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const showBar = actionsBelow && scrolled;
   useEffect(() => {
     const el = actionsRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(([entry]) =>
-      setShowBar(!entry.isIntersecting && entry.boundingClientRect.top > 0),
+      setActionsBelow(!entry.isIntersecting && entry.boundingClientRect.top > 0),
     );
     io.observe(el);
-    return () => io.disconnect();
+    const onScroll = () => setScrolled(true);
+    window.addEventListener("scroll", onScroll, { passive: true, once: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   const colourImage = images.findIndex((i) => i.colourCode === colour);
@@ -196,31 +204,34 @@ export function ProductView({ listingId, title, colours, sizes, variants, price,
 
       {/* Phones only, while the real button is off screen. Same form, so the server still
           prices the line from the ids alone. */}
-      <div
-        className={cn(
-          "border-border bg-surface fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t px-4 py-3 md:hidden",
-          !showBar && "hidden",
-        )}
-      >
-        <p className="text-primary min-w-0 flex-1 text-lg font-bold">
-          <Price rappen={variant?.priceRappen ?? price.fromRappen} from={!variant && price.varies} />
-        </p>
-        {variant ? (
-          <Button type="submit" form={formId} disabled={adding}>
-            {t.product.addToCart}
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            onClick={() => {
-              sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-              sizesRef.current?.focus({ preventScroll: true });
-            }}
-          >
-            {t.product.chooseSize}
-          </Button>
-        )}
-      </div>
+      {showBar && (
+        // A touch shortcut that repeats the real controls above, so it's hidden from screen
+        // readers and skipped by Tab (keyboard and screen-reader users reach the real button).
+        <div
+          aria-hidden="true"
+          className="border-border bg-surface fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t px-4 py-3 md:hidden"
+        >
+          <p className="text-primary min-w-0 flex-1 text-lg font-bold">
+            <Price rappen={variant?.priceRappen ?? price.fromRappen} from={!variant && price.varies} />
+          </p>
+          {variant ? (
+            <Button type="submit" form={formId} disabled={adding} tabIndex={-1}>
+              {t.product.addToCart}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              tabIndex={-1}
+              onClick={() => {
+                sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                sizesRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              {t.product.chooseSize}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
