@@ -270,83 +270,86 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
         <p id={editorHelpId} className="text-fg-muted text-sm">
           {t.studio.editorHelp}
         </p>
-        <div ref={editorArea} className="flex flex-col gap-6">
-          {SIDES.map((s) => {
-            const { width, height } = canvasSize(config.areas[s]);
-            return (
-              <div
-                key={s}
-                role="tabpanel"
-                hidden={studio.side !== s}
-                aria-label={t.studio.editorLabel(t.studio.sides[s])}
-                className="mx-auto w-full max-w-lg"
-              >
+        {/* Large screens: editor and 3D preview side by side, so every change is visible at once. */}
+        <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
+          <div ref={editorArea} className="flex min-w-0 flex-col gap-6">
+            {SIDES.map((s) => {
+              const { width, height } = canvasSize(config.areas[s]);
+              return (
                 <div
-                  // "application": the arrow keys move the selected layer instead of scrolling the page.
-                  role="application"
-                  aria-roledescription="design editor"
-                  tabIndex={0}
-                  onKeyDown={onEditorKey}
-                  aria-describedby={editorHelpId}
-                  aria-label={t.studio.editorLabel(t.studio.sides[s])}
-                  className="rounded-card outline-border-strong relative w-full outline-2 outline-offset-4 outline-dashed"
-                  style={{ aspectRatio: `${width} / ${height}`, backgroundColor: garmentHex }}
-                >
-                  <canvas ref={studio.bindCanvas(s)} data-side={s} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {!editorOnScreen && studio.layers[studio.side].length > 0 && (
-          <MiniPreview
-            side={studio.side}
-            sideName={t.studio.sides[studio.side]}
-            renderSide={studio.renderSide}
-            renderTick={studio.renderTick}
-            garmentHex={garmentHex}
-            aspect={config.areas[studio.side].widthMm / config.areas[studio.side].heightMm}
-            onOpen={() =>
-              editorArea.current?.scrollIntoView({
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-                block: "center",
-              })
-            }
-          />
-        )}
-
-        <section aria-labelledby="preview-heading">
-          <h2 id="preview-heading" className="text-xl">
-            {t.studio.preview}
-          </h2>
-          {webgl ? (
-            <div className="mt-3" ref={previewBox}>
-              {show3d ? (
-                <Shirt3D
-                  modelUrl={config.garment.modelUrl}
-                  colour={garmentHex}
-                  renderSide={studio.renderSide}
-                  renderTick={studio.renderTick}
-                  captureRef={capture}
-                />
-              ) : (
-                <Preview3dPlaceholder />
-              )}
-            </div>
-          ) : (
-            <div className="mt-3 grid grid-cols-2 gap-4">
-              {SIDES.map((s) => (
-                <Mockup
                   key={s}
-                  side={s}
-                  garmentHex={garmentHex}
-                  printSrc={previews[s]}
-                  label={t.studio.previewSide(t.studio.sides[s])}
-                />
-              ))}
-            </div>
+                  role="tabpanel"
+                  hidden={studio.side !== s}
+                  aria-label={t.studio.editorLabel(t.studio.sides[s])}
+                  className="mx-auto w-full max-w-lg"
+                >
+                  <div
+                    // "application": the arrow keys move the selected layer instead of scrolling the page.
+                    role="application"
+                    aria-roledescription="design editor"
+                    tabIndex={0}
+                    onKeyDown={onEditorKey}
+                    aria-describedby={editorHelpId}
+                    aria-label={t.studio.editorLabel(t.studio.sides[s])}
+                    className="rounded-card outline-border-strong relative w-full outline-2 outline-offset-4 outline-dashed"
+                    style={{ aspectRatio: `${width} / ${height}`, backgroundColor: garmentHex }}
+                  >
+                    <canvas ref={studio.bindCanvas(s)} data-side={s} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {!editorOnScreen && studio.layers[studio.side].length > 0 && (
+            <MiniPreview
+              side={studio.side}
+              sideName={t.studio.sides[studio.side]}
+              renderSide={studio.renderSide}
+              renderTick={studio.renderTick}
+              garmentHex={garmentHex}
+              aspect={config.areas[studio.side].widthMm / config.areas[studio.side].heightMm}
+              onOpen={() =>
+                editorArea.current?.scrollIntoView({
+                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                  block: "center",
+                })
+              }
+            />
           )}
-        </section>
+
+          <section aria-labelledby="preview-heading" className="min-w-0 xl:sticky xl:top-6">
+            <h2 id="preview-heading" className="text-xl">
+              {t.studio.preview}
+            </h2>
+            {webgl ? (
+              <div className="mt-3" ref={previewBox}>
+                {show3d ? (
+                  <Shirt3D
+                    modelUrl={config.garment.modelUrl}
+                    colour={garmentHex}
+                    renderSide={studio.renderSide}
+                    renderTick={studio.renderTick}
+                    captureRef={capture}
+                  />
+                ) : (
+                  <Preview3dPlaceholder />
+                )}
+              </div>
+            ) : (
+              <div className="mt-3 grid grid-cols-2 gap-4">
+                {SIDES.map((s) => (
+                  <Mockup
+                    key={s}
+                    side={s}
+                    garmentHex={garmentHex}
+                    printSrc={previews[s]}
+                    label={t.studio.previewSide(t.studio.sides[s])}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
 
       {/* ── Tools ── */}
