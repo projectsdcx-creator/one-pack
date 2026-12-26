@@ -20,7 +20,7 @@ export const en = {
     items: [
       "A little more you. A lot more colour.",
       "Printed to order in Zürich",
-      "Design your own T-shirt in 3D",
+      "Design your own T-shirt online",
       "T-shirts, hoodies, sweatshirts, sleeveless tops and caps",
       "6 colours · sizes S to XL",
       "Pay with card or TWINT",
@@ -47,7 +47,7 @@ export const en = {
     heroLine: { before: "Wear", accent: "your", after: "story" },
     kicker: "Your ideas, out in the world",
     heroBody:
-      "Your favourite idea, on your favourite thing. Pick a design from the OnePac collection or create your own in our 3D studio. Printed on demand in Zürich.",
+      "Your favourite idea, on your favourite thing. Pick a design from the OnePac collection or create your own in our design studio. Printed on demand in Zürich.",
     heroAudience: "For creators, communities and everyday expression",
     heroBadge: "Made for your ideas",
     heroTag: "Your idea here",
@@ -168,18 +168,7 @@ export const en = {
     blurry: "Too low for a sharp print",
     blurryHelp: "Make the image smaller or upload a larger file.",
     acceptBlurry: "I accept a blurry print for low-resolution images.",
-    preview: "Preview",
     backToEditor: (side: string) => `Back to the editor (${side}). Live view of your design.`,
-    previewSide: (side: string) => `${side} of the shirt`,
-    preview3d: "3D preview of your T-shirt. Drag to turn it, or use the view buttons.",
-    views: { FRONT: "Front", RIGHT: "Right", BACK: "Back", LEFT: "Left" } as Record<
-      "FRONT" | "RIGHT" | "BACK" | "LEFT",
-      string
-    >,
-    viewGroup: "Show the shirt from",
-    spin: "Spin",
-    preview3dLoading: "Loading 3D preview…",
-    standInModel: "Stand-in shirt shape until the final 3D model arrives.",
     priceTitle: "Price",
     secondSideLabel: "Second print side",
     total: "Total",
@@ -491,17 +480,6 @@ export const en = {
       listings: (n: number) => `${n} product pages`,
       save: (name: string) => `Save ${name}`,
       mixed: "mixed",
-      model: "3D model for the studio",
-      modelStandIn: "None yet: the studio shows a stand-in shirt.",
-      modelCurrent: "In use:",
-      uploadModel: (name: string) => `Upload a 3D model for ${name} (.glb)`,
-      modelHint:
-        "A .glb file, at most 30 MB, with parts named Body, PrintFront and PrintBack. The print parts are UV-mapped over the 30 × 40 cm print area. No Draco compression.",
-      modelUploading: "Uploading and checking the model…",
-      modelUploaded: "Model checked and in use. Open the studio to see it.",
-      modelFailed: "The upload failed. Please try again.",
-      removeModel: "Use the stand-in shirt again",
-      modelRemoved: "The studio shows the stand-in shirt again.",
     },
     settings: {
       title: "Settings",
@@ -614,7 +592,7 @@ export const en = {
       },
       {
         title: "Make it personal",
-        body: "Upload a logo or photo, add your own text, and see it on the shirt in 3D.",
+        body: "Upload a logo or photo, add your own text, and see it on the shirt as you go.",
       },
       {
         title: "Wear your story",
@@ -638,7 +616,7 @@ export const en = {
     studioKicker: "A little ink. A lot of you.",
     studioTitle: "Your idea, your shirt",
     studioBody:
-      "A logo with a story. A message that matters. A design that brings your people together. Upload it, place it, and turn it around in 3D before you order.",
+      "A logo with a story. A message that matters. A design that brings your people together. Upload it, place it on the front or back, and see it on the shirt before you order.",
     manifestoLines: ["Your style.", "Your message.", "Your OnePac."],
     audienceKicker: "For your world",
     audienceTitle: { before: "Made for", accent: "your people" },
@@ -675,7 +653,7 @@ export const en = {
       // TODO(onepac): replace with OnePac's own story.
       body: [
         "ONE·PAC is a print-on-demand clothing studio in Zürich. Every piece is printed when you order it, so nothing is mass-produced and nothing goes to waste.",
-        "Choose one of our designs, or make your own in the 3D studio: upload a logo or photo, add text, and see it on the shirt before you order.",
+        "Choose one of our designs, or make your own in the design studio: upload a logo or photo, add text, and see it on the shirt before you order.",
         "You are welcome to visit us at Heinrichstrasse 75 in Zürich and pick up your order in person.",
       ],
     },
@@ -709,7 +687,7 @@ export const en = {
         },
         {
           q: "Can I print my own design?",
-          a: "Yes. Open the 3D studio, upload your image or add text, and place it on the front and back. We check the resolution and tell you if the print might look blurry.",
+          a: "Yes. Open the design studio, upload your image or add text, and place it on the front and back. We check the resolution and tell you if the print might look blurry.",
         },
         {
           q: "How do I wash my shirt?",
@@ -735,7 +713,7 @@ export const en = {
       returnsTitle: "Returns",
       // TODO(onepac): confirm the returns policy and legal wording.
       returns: [
-        "Because every item is printed to order, personalised designs from the 3D studio can't be returned unless they arrive faulty.",
+        "Because every item is printed to order, personalised designs from the design studio can't be returned unless they arrive faulty.",
         "Designs from our shop can be returned unworn within 14 days of delivery. Contact us first and we'll tell you how to send it back.",
         "If something arrives damaged or misprinted, email us a photo within 14 days and we'll reprint it or refund you.",
       ],

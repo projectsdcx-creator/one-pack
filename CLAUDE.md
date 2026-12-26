@@ -10,7 +10,7 @@ Full architecture plan (source of truth): `docs/architecture.md`. It's exported 
 
 - **Client:** OnePac, a print-on-demand clothing shop at Heinrichstrasse 75, 8005 Zürich, Switzerland. Prices are in CHF. Current site: https://onepac.shop (WordPress + WooCommerce, being replaced).
 - **Agency:** Pikfusion (pikfusion.com).
-- **Goal:** a fully custom-coded online shop with **no WordPress, WooCommerce or CMS**. It has a **3D Design Studio** where customers place a logo, photo or text on a garment and rotate it 360°.
+- **Goal:** a fully custom-coded online shop with **no WordPress, WooCommerce or CMS**. It has a **Design Studio** where customers place a logo, photo or text on a flat front or back view of the garment (no 3D since 2026-12-26; see docs/decisions.md).
 - **Timeline:** built module by module (section 11). Staging review with OnePac before launch.
 
 ## 2. Decided stack
@@ -22,7 +22,6 @@ Full architecture plan (source of truth): `docs/architecture.md`. It's exported 
 | Database | PostgreSQL + Prisma |
 | Validation | zod, on every server input |
 | File storage | Cloudflare R2 (S3 API via `@aws-sdk/client-s3`, presigned uploads) |
-| 3D | three.js via `@react-three/fiber` + `@react-three/drei`, GLB T-shirt model |
 | 2D editor | Fabric.js |
 | Print files | `@resvg/resvg-js` on the server (SVG → 300 DPI PNG) |
 | Background jobs | `pg-boss` (runs on the same Postgres; no Redis) |
@@ -53,7 +52,7 @@ Moved from Hostinger KVM 1 on 2026-12-22 (docs/decisions.md).
 
 The current shop has 2,288 products: **505 designs**, each on one or more of 6 product types (T-shirt 323, cap 497, sweatshirt 499, sleeveless 323, hoodie front/back 323 each), × 6 colours × 4 sizes. (The brief originally estimated ~120 designs; the first real dry run showed 505.) **Store each design once.**
 
-- **Garment:** T-shirt, Hoodie (front), Hoodie (back), Sweatshirt, Sleeveless, Cap. Each has a base price in CHF, print areas per side (cm), a 3D model URL and a `studioEnabled` flag.
+- **Garment:** T-shirt, Hoodie (front), Hoodie (back), Sweatshirt, Sleeveless, Cap. Each has a base price in CHF, print areas per side (cm) and a `studioEnabled` flag (the old `modelUrl` column is unused since the 3D preview was dropped).
 - **Colour:** Black, Blue, Green, Red, White, Yellow (use these names, matching current stock).
 - **Size:** S, M, L, XL.
 - **GarmentVariant:** garment × colour × size. SKU format: `OP-<GARMENT>-<DESIGNNO>-<COLOUR>-<SIZE>`.
@@ -81,24 +80,21 @@ Current prices: T-shirt CHF 49.99, cap CHF 35.00. The second print side is a sur
 7. **Accessibility:** semantic HTML, keyboard-usable studio controls, alt text, AA contrast.
 8. **Anything heavy** (print rendering, image resizing, emails) goes to the job queue.
 
-## 6. 3D Design Studio spec
+## 6. Design Studio spec
 
 - Flat Fabric.js editor per side, **front and back, 30 × 40 cm each**.
 - Multi-layer: images, text (Archivo Black, Bebas Neue, Permanent Marker, with automatic contrast against the garment colour), ready-made designs.
 - Each layer can be moved, scaled, rotated, deleted and reordered.
 - Presets: centre, left chest, full back. Width shown in cm.
-- Live 3D preview: GLB model with separate front and back UV panels. Each editor canvas is the panel's `CanvasTexture`.
-  - Orbit controls, auto-spin, Front/Right/Back/Left buttons, the 6 colours.
-  - Lazy-loaded on `/studio` only. Falls back to a 2D mock-up without WebGL.
+- **No 3D** (decided 2026-12-26, like dinschrift.ch's designer): the editor sits on a flat shirt drawn in code (`src/components/studio/shirt-art.ts`), front or back, in the chosen colour, with the dashed print area on the chest. The 6 colours change the shirt.
 - Uploads: PNG, JPG, WEBP, SVG, at most 15 MB, sent directly to R2 via a presigned URL. The server checks the type and reads the pixel size.
 - **DPI** = px width ÷ (printed cm ÷ 2.54):
   - 250 or more: good.
   - 150–249: warning.
   - Under 150: the customer must tick "I accept a blurry print", and the order is flagged in admin.
 - Print file: per used side, a **3543 × 4724 px transparent PNG** (30 × 40 cm at 300 DPI), rendered by resvg in the job queue after payment, from an SVG the server builds from the saved, sanitised Fabric JSON (never an SVG sent by the browser).
-- 3D snapshots (front and back) are captured in the browser on add-to-cart and stored with the customisation.
+- Pictures of the whole shirt with the print (front and back, 600 × 600 PNG) are made in the browser on add-to-cart and stored with the customisation.
 - v1: **T-shirt only**. Other garments come later; keep the code garment-agnostic.
-- Earlier single-file prototype: `prototypes/onepac-3d-studio.html` (if present). It used three.js r147 and a procedural shirt; reuse its UX, not its code.
 
 ## 7. WooCommerce migration (`scripts/migrate-woo/`)
 
@@ -143,7 +139,7 @@ ONE·PAC: "Print your story", "Wear your story". Cream background, dark green, c
 
 **In:**
 - all public pages
-- the 3D studio for T-shirts
+- the design studio for T-shirts
 - cart and Stripe checkout
 - order and status emails
 - admin board, job sheet, catalogue admin
@@ -154,7 +150,7 @@ ONE·PAC: "Print your story", "Wear your story". Cream background, dark green, c
 
 **Out (later upsells):**
 - customer accounts
-- 3D for other garments
+- the studio for other garments
 - German version
 - discount codes
 - saved-design gallery
@@ -170,13 +166,13 @@ We build one module at a time, with no day-based schedule. A module is done when
 | 2 | **Design system** ✅ (brand from the client demo, applied 2026-12-13) | Tokens from the client demo, fonts, layout (header, footer with Impressum), buttons, forms, product card, price display | Components render on a style page, AA contrast checked | Confirm demo colours/type if unclear |
 | 3 | **Catalogue migration** ✅ (images to R2 pending an R2 bucket) | `scripts/migrate-woo/` (section 7): snapshot, transform, images to R2 + WebP, SKUs, redirects, report | Idempotent dry run on the real shop: 0 unmapped URLs, unparsed titles listed | WooCommerce read-only key, R2 bucket |
 | 4 | **Storefront** ✅ (prices provisional until OnePac confirms them) | `/`, `/shop`, `/shop/[garment]`, `/themes/[theme]`, `/p/[garment]/[design]`, about/contact/FAQ/shipping pages | Browse and view every migrated listing with correct CHF prices | Prices per garment |
-| 5 | **3D Design Studio** (code ✅: editor, uploads, 3D preview with room lighting, knit fabric and contact shadow, 3D cart snapshots, model upload in admin; the seed sets our built-in shirt model `public/models/onepac-tshirt.glb`, replaced if OnePac uploads theirs) | Section 6: Fabric editor, uploads, DPI checks, 3D preview, snapshots, add-to-cart | Customer can design a T-shirt front + back and add it to the cart | T-shirt GLB model |
+| 5 | **Design Studio** ✅ (editor on a flat shirt, front and back, like dinschrift.ch; the 3D preview and the admin model upload were removed on 2026-12-26) | Section 6: Fabric editor, uploads, DPI checks, shirt pictures, add-to-cart | Customer can design a T-shirt front + back and add it to the cart | (none) |
 | 6 | **Cart & checkout** (code ✅; a real Stripe test payment needs the Stripe key + staging) | Cart, server pricing, shipping, Stripe Checkout, webhook → order, confirmation and status emails, `/order/[number]` | Test payment (card, TWINT) creates exactly one paid order and sends the email | Stripe account, shipping rates, VAT status |
 | 7 | **Admin & production** ✅ | Auth.js + 2FA, orders board, order detail + A4 job sheet, print-file jobs, catalogue admin (incl. adding designs and photos), refunds through Stripe, uploads review, redirects, settings | Staff can take an order from Paid to Completed and download print files | Staff list and roles |
 | 8 | **Legal & SEO** ✅ (legal texts are drafts until OnePac confirms them) | Impressum, privacy, terms, sitemap, robots, canonicals, structured data, redirect middleware with miss logging | All legal pages live, old URLs redirect | Legal texts, Impressum email and phone |
 | 9 | **Launch** (prep ✅: monitoring, launch check, backup test, runbook `docs/launch.md`; the launch itself needs server access and OnePac sign-off) | Staging review with OnePac, final migration, DNS cutover, live test orders (refunded), monitoring | Live on `onepac.shop`, backups verified by a test restore | Sign-off from the staging review |
 
-Order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9. Modules 3 and 5 are the riskiest, so start each one's blocker request (WooCommerce key, GLB model) early, even before the module itself starts.
+Order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9. Module 3 was the riskiest, so its blocker (the WooCommerce key) was requested early.
 
 ## 12. Environment variables (`.env.example`)
 

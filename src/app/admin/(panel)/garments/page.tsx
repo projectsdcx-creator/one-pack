@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { ActionForm, AdminCheckbox, AdminInput, AdminTextarea } from "@/components/admin/action-form";
-import { ModelUpload } from "@/components/admin/model-upload";
 import { Badge } from "@/components/ui/badge";
 import { t } from "@/content/strings";
 import { listGarments } from "@/lib/admin/catalogue";
@@ -80,7 +79,6 @@ async function Garments() {
                 maxLength={4000}
               />
             </ActionForm>
-            {g.studioEnabled && <ModelUpload garmentId={g.id} garmentName={g.name} modelUrl={g.modelUrl} />}
           </section>
         ))}
       </div>

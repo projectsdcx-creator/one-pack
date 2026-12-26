@@ -147,7 +147,7 @@ test("adds a design to the cart after the upload finishes, asking for consent wh
   await expect(line).toContainText("T-Shirt · Black · L");
   await expect(line).toContainText("Low-resolution image accepted");
   await expect(line).toContainText("CHF 49.99");
-  // The cart picture is the 3D shirt seen from the front, not just the flat print area.
+  // The cart picture is the whole shirt in its colour with the print on it, not just the print area.
   const src = await line.locator("img").first().getAttribute("src");
   const picture = await sharp(await (await page.request.get(src!)).body()).metadata();
   expect([picture.format, picture.width, picture.height]).toEqual(["png", 600, 600]);
@@ -213,76 +213,35 @@ test.describe("upload API checks the real file", () => {
   });
 });
 
-test.describe("3D preview", () => {
-  /** The colour of the 3D canvas at a point (fractions of its width and height). */
-  async function pixel(page: import("@playwright/test").Page, fx: number, fy: number) {
-    return page
-      .getByTestId("studio-3d")
-      .locator("canvas")
-      .evaluate(
-        (c: HTMLCanvasElement, [x, y]) => {
-          const copy = document.createElement("canvas");
-          copy.width = c.width;
-          copy.height = c.height;
-          const ctx = copy.getContext("2d")!;
-          ctx.drawImage(c, 0, 0);
-          const [r, g, b] = ctx.getImageData(Math.round(c.width * x), Math.round(c.height * y), 1, 1).data;
-          return { r, g, b };
-        },
-        [fx, fy],
-      );
-  }
+test("the editor sits on a flat shirt that takes the chosen colour", async ({ page }) => {
+  // The drawing's first visible path (outside <defs>) is the shirt body, in the garment colour.
+  const shirtFill = (side: "Front" | "Back") =>
+    page
+      .getByRole("tabpanel", { name: new RegExp(side) })
+      .locator("svg > path")
+      .first()
+      .getAttribute("fill");
+  const front = page.getByRole("tabpanel", { name: /Front/ });
+  await expect(front.locator("svg")).toBeVisible();
+  await expect(front.locator("canvas[data-side=FRONT]").first()).toBeVisible();
+  const before = await shirtFill("Front");
 
-  test("shows the shirt in 3D, in the chosen colour, from every side", async ({ page }, info) => {
-    if (info.project.name === "mobile") {
-      // On a phone the preview is below the editor: three.js isn't loaded until it's near.
-      await expect(page.getByTestId("studio-3d")).toHaveCount(0);
-    }
-    // The 3D preview loads when it comes near the screen (below the editor on phones).
-    await page.locator("#preview-heading").scrollIntoViewIfNeeded();
-    const preview = page.getByTestId("studio-3d");
-    await expect(preview).toHaveAccessibleName(/3D preview of your T-shirt/);
-    await expect(preview.locator("canvas")).toBeVisible();
-    // The model (about 1.4 MB) is loaded and drawn before colours are checked.
-    await expect(preview).toHaveAttribute("data-ready", "true", { timeout: 20_000 });
-    const spin = page.getByRole("button", { name: "Spin" });
-    const views = page.getByRole("group", { name: "Show the shirt from" });
-    await views.getByRole("button", { name: "Front" }).click();
-    await expect(spin).toHaveAttribute("aria-pressed", "false"); // choosing a view stops the spin
+  await page
+    .getByRole("group", { name: /Shirt colour/ })
+    .getByText("Red")
+    .click({ force: true });
+  await expect.poll(() => shirtFill("Front")).not.toBe(before);
+  const red = (await shirtFill("Front")) ?? "#000000";
+  const [r, g, b] = red.match(/[0-9a-f]{2}/gi)!.map((h) => parseInt(h, 16));
+  expect(r > g + 60 && r > b + 60).toBe(true);
 
-    await page
-      .getByRole("group", { name: /Shirt colour/ })
-      .getByText("Red")
-      .click({ force: true });
-    await expect
-      .poll(async () => {
-        const { r, g, b } = await pixel(page, 0.5, 0.7);
-        return r > g + 60 && r > b + 60;
-      })
-      .toBe(true);
-
-    for (const v of ["Right", "Back", "Left"]) await views.getByRole("button", { name: v }).click();
-    await spin.click();
-    await expect(spin).toHaveAttribute("aria-pressed", "true");
-    // The 2D mock-up is not shown alongside.
-    await expect(page.getByRole("img", { name: "Front of the shirt" })).toHaveCount(0);
-  });
-
-  test("falls back to the 2D mock-up without WebGL", async ({ page }) => {
-    await page.addInitScript(() => {
-      const get = HTMLCanvasElement.prototype.getContext;
-      // @ts-expect-error: narrowing the overloads is not needed for a test stub
-      HTMLCanvasElement.prototype.getContext = function (type: string, ...rest: unknown[]) {
-        return type.startsWith("webgl") || type === "experimental-webgl"
-          ? null
-          : get.call(this, type, ...rest);
-      };
-    });
-    await page.goto("/studio");
-    await expect(page.getByRole("img", { name: "Front of the shirt" })).toBeVisible();
-    await expect(page.getByRole("img", { name: "Back of the shirt" })).toBeVisible();
-    await expect(page.getByTestId("studio-3d")).toHaveCount(0);
-  });
+  // The back is a shirt seen from behind, with its own editor, in the same colour.
+  await page.getByRole("tab", { name: /Back/ }).click();
+  const back = page.getByRole("tabpanel", { name: /Back/ });
+  await expect(back.locator("canvas[data-side=BACK]").first()).toBeVisible();
+  expect(await shirtFill("Back")).toBe(red);
+  // No 3D preview any more.
+  await expect(page.getByTestId("studio-3d")).toHaveCount(0);
 });
 
 test("on phones, a live thumbnail shows the design while the controls are in view", async ({

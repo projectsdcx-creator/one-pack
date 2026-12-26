@@ -178,7 +178,7 @@ export const legal = {
       {
         heading: "4. Printing on demand",
         paragraphs: [
-          "Every item is printed after you order it. Colours on screen and in the 3D preview can differ slightly from the printed garment. Small differences in print position (up to about 1 cm) are normal for hand-loaded printing and are not a defect.",
+          "Every item is printed after you order it. Colours on screen and in the studio preview can differ slightly from the printed garment. Small differences in print position (up to about 1 cm) are normal for hand-loaded printing and are not a defect.",
           "If you upload an image with low resolution, the studio warns you. If you confirm that you accept a blurry print, a blurry result is not a defect.",
         ],
       },

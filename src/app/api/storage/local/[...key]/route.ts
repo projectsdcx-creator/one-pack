@@ -31,7 +31,7 @@ export async function PUT(request: Request, ctx: RouteContext<"/api/storage/loca
     return apiError(403, "BAD_SIGNATURE", "Upload link expired or invalid");
   }
   const body = new Uint8Array(await request.arrayBuffer());
-  // Staff files (artwork, 3D models) are bigger than customer uploads; their routes check sizes.
+  // Staff files (artwork) are bigger than customer uploads; their routes check sizes.
   const limit = /^(artwork|models)\//.test(key) ? STAFF_UPLOAD_BYTES : MAX_UPLOAD_BYTES;
   if (body.length > limit) return apiError(413, "TOO_LARGE", "File too large");
   await storage.put(key, body);
