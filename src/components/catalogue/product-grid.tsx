@@ -1,4 +1,5 @@
 import { ProductCard } from "@/components/product-card";
+import { revealDelay } from "@/components/motion/reveal";
 import { t } from "@/content/strings";
 import type { ProductCardData } from "@/lib/catalogue/queries";
 
@@ -18,7 +19,7 @@ export function ProductGrid({
       {heading && <h2 className="sr-only">{heading}</h2>}
       <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4">
         {cards.map((c, i) => (
-          <li key={c.href}>
+          <li key={c.href} data-reveal style={revealDelay(i)}>
             <ProductCard {...c} priority={i < priorityCount} />
           </li>
         ))}

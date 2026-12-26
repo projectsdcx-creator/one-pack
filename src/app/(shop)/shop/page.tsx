@@ -3,9 +3,10 @@ import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/catalogue/breadcrumbs";
 import { FilterChips, Pagination, SortLinks, withQuery } from "@/components/catalogue/listing-controls";
 import { ProductGrid, ProductGridSkeleton } from "@/components/catalogue/product-grid";
+import { ShopShowcase } from "@/components/catalogue/shop-showcase";
 import { Container } from "@/components/ui/container";
 import { t } from "@/content/strings";
-import { getDesignCards, getGarments, getThemes } from "@/lib/catalogue";
+import { getDesignCards, getGarments, getShowcase, getThemes } from "@/lib/catalogue";
 import { paginate, parseListingQuery } from "@/lib/catalogue/params";
 import { pagedCanonical } from "@/lib/seo";
 
@@ -26,11 +27,21 @@ export default function ShopPage({ searchParams }: PageProps<"/shop">) {
         {t.catalogue.shopTitle}
       </h1>
       <p className="text-fg-muted mt-2 max-w-2xl">{t.catalogue.shopIntro}</p>
+      <Suspense fallback={null}>
+        <Showcase searchParams={searchParams} />
+      </Suspense>
       <Suspense fallback={<ProductGridSkeleton />}>
         <ShopResults searchParams={searchParams} />
       </Suspense>
     </Container>
   );
+}
+
+/** The auto-changing garment cards, on the plain shop page only (not while filtering or paging). */
+async function Showcase({ searchParams }: { searchParams: PageProps<"/shop">["searchParams"] }) {
+  const query = parseListingQuery(await searchParams);
+  if (query.theme || query.page > 1) return null;
+  return <ShopShowcase data={await getShowcase()} />;
 }
 
 async function ShopResults({ searchParams }: { searchParams: PageProps<"/shop">["searchParams"] }) {

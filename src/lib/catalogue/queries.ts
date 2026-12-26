@@ -8,7 +8,7 @@
  */
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { priceRange } from "@/lib/pricing";
-import { catalogueImage, type CatalogueImage } from "./image";
+import { catalogueImage, catalogueImageBase, type CatalogueImage } from "./image";
 import type { Sort } from "./params";
 
 type Db = PrismaClient;
@@ -77,6 +77,27 @@ export interface ListingDetail {
   variants: VariantOption[];
   images: (CatalogueImage & { colourCode: string | null })[];
   otherGarments: { slug: string; name: string; href: string }[];
+}
+
+/** One design in a shop showcase card, with a photo per colour (base URL: add "/400.webp" etc.). */
+export interface ShowcaseItem {
+  href: string;
+  title: string;
+  photos: { colourCode: string; base: string; alt: string }[];
+}
+
+/** A shop showcase card: one garment, cycling through some of its designs. */
+export interface ShowcaseGarment {
+  slug: string;
+  name: string;
+  fromRappen: number;
+  designCount: number;
+  items: ShowcaseItem[];
+}
+
+export interface ShowcaseData {
+  garments: ShowcaseGarment[];
+  colours: { code: string; name: string; hex: string }[];
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -458,4 +479,67 @@ export async function listSitemapListings(db: Db): Promise<SitemapListing[]> {
       image,
     };
   });
+}
+
+/**
+ * The shop's showcase cards: per garment, up to `perGarment` visible designs that have colour
+ * photos (featured first, then newest), each with its first photo per colour. Only photo base
+ * URLs are sent, which keeps the page light (the card adds the size).
+ */
+export async function listShowcase(
+  db: Db,
+  perGarment = 16,
+  publicUrl: string | null = catalogueImageBase() ?? null,
+): Promise<ShowcaseData> {
+  const [garments, colours] = await Promise.all([
+    listGarments(db),
+    db.colour.findMany({
+      where: { active: true },
+      orderBy: { sortOrder: "asc" },
+      select: { code: true, name: true, hex: true },
+    }),
+  ]);
+  if (!publicUrl) return { garments: [], colours };
+  const base = publicUrl.replace(/\/+$/, "");
+  const photoWhere = {
+    colourId: { not: null },
+    r2Key: { not: null },
+  } satisfies Prisma.ListingImageWhereInput;
+
+  const out = await Promise.all(
+    garments.map(async (g) => {
+      const listings = await db.listing.findMany({
+        where: { ...visibleListing, garment: { active: true, code: g.code }, images: { some: photoWhere } },
+        orderBy: [{ design: { featured: "desc" } }, { design: { createdAt: "desc" } }, { id: "asc" }],
+        take: perGarment,
+        select: {
+          design: { select: { slug: true, title: true } },
+          images: {
+            where: photoWhere,
+            orderBy: { sortOrder: "asc" },
+            select: { r2Key: true, alt: true, colour: { select: { code: true } } },
+          },
+        },
+      });
+      const items: ShowcaseItem[] = listings.map((l) => {
+        const seen = new Set<string>();
+        const photos: ShowcaseItem["photos"] = [];
+        for (const img of l.images) {
+          const code = img.colour?.code;
+          if (!code || seen.has(code) || !img.r2Key) continue;
+          seen.add(code);
+          photos.push({ colourCode: code, base: `${base}/${img.r2Key}`, alt: img.alt || l.design.title });
+        }
+        return { href: listingHref(g.slug, l.design.slug), title: l.design.title, photos };
+      });
+      return {
+        slug: g.slug,
+        name: g.name,
+        fromRappen: g.fromRappen,
+        designCount: g.listingCount,
+        items: items.filter((i) => i.photos.length > 0),
+      };
+    }),
+  );
+  return { garments: out.filter((g) => g.items.length > 0), colours };
 }

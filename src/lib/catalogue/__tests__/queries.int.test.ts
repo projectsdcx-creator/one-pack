@@ -13,6 +13,7 @@ import {
   listGarmentCards,
   listGarments,
   listShippingRates,
+  listShowcase,
   listThemes,
 } from "../queries";
 
@@ -98,6 +99,21 @@ describe.skipIf(!url)("catalogue queries (database)", () => {
 
   afterAll(async () => {
     await db?.$disconnect();
+  });
+
+  it("showcase: per garment, public designs with colour photos only, one photo per colour", async () => {
+    const { garments, colours } = await listShowcase(db, 16, "https://cdn.test/");
+    expect(colours.map((c) => c.code)).toContain("BLACK");
+    // Only the Afro tee has a colour photo; caps have none, so they get no card.
+    expect(garments).toHaveLength(1);
+    expect(garments[0]).toMatchObject({ slug: "t-shirt", name: "T-Shirt" });
+    expect(garments[0].items).toEqual([
+      {
+        href: "/p/t-shirt/afro-pride",
+        title: "afro pride",
+        photos: [{ colourCode: "BLACK", base: "https://cdn.test/catalogue/two", alt: "afro pride" }],
+      },
+    ]);
   });
 
   it("shows only public designs: hides licensed, inactive and listing-less ones", async () => {

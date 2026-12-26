@@ -24,6 +24,13 @@ export async function getGarments() {
   return q.listGarments(db);
 }
 
+/** The shop's auto-changing garment cards. */
+export async function getShowcase() {
+  "use cache";
+  tagged();
+  return q.listShowcase(db);
+}
+
 export async function getGarment(slug: string) {
   "use cache";
   tagged();
@@ -72,7 +79,15 @@ export async function getShippingRates() {
   return q.listShippingRates(db);
 }
 
-export type { GarmentSummary, ListingDetail, ProductCardData, ThemeSummary } from "./queries";
+export type {
+  GarmentSummary,
+  ListingDetail,
+  ProductCardData,
+  ShowcaseData,
+  ShowcaseGarment,
+  ShowcaseItem,
+  ThemeSummary,
+} from "./queries";
 
 /** VAT registration and number (Impressum, receipts). Admin setting changes refresh it. */
 export async function getVatInfo(): Promise<{ registered: boolean; number: string | null }> {

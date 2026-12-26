@@ -2,6 +2,7 @@ import { Analytics } from "@/components/monitoring/analytics";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SkipLink } from "@/components/layout/skip-link";
+import { RevealOnScroll } from "@/components/motion/reveal-on-scroll";
 
 /** The public shop's chrome: skip link, header with cart, footer with the Impressum link. */
 export default function ShopLayout({ children }: LayoutProps<"/">) {
@@ -15,6 +16,7 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
       </main>
       <SiteFooter />
       <Analytics />
+      <RevealOnScroll />
     </>
   );
 }

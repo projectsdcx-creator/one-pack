@@ -61,9 +61,25 @@
   /* Home-page photo strip. Used as motion-safe:animate-marquee only: the global
      reduced-motion rule below shortens animations, which would make an endless one flicker. */
   --animate-marquee: marquee 90s linear infinite;
+  --animate-slogans: marquee 32s linear infinite;
+  --animate-photo-in: photo-in 0.55s ease both;
+  --animate-bump: bump 0.45s ease;
   @keyframes marquee {
     to {
       transform: translateX(-50%);
+    }
+  }
+  /* A changing product photo (hero, shop cards) fades in over the one before. */
+  @keyframes photo-in {
+    from {
+      opacity: 0;
+      transform: scale(1.03);
+    }
+  }
+  /* The cart icon when its count goes up. */
+  @keyframes bump {
+    40% {
+      transform: scale(1.35);
     }
   }
 }
@@ -136,5 +152,21 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Fade-in on scroll (src/components/motion/reveal-on-scroll.tsx): blocks marked data-reveal slide
+   up and fade in as they enter the screen. Only with JavaScript (.js-motion) and without
+   reduced motion; anything already on screen when the page loads is shown at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .js-motion [data-reveal]:not([data-visible]) {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  .js-motion [data-reveal] {
+    transition:
+      opacity 0.7s ease,
+      transform 0.7s ease;
+    transition-delay: var(--reveal-delay, 0ms);
   }
 }
