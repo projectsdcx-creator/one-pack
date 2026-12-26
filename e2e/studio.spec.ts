@@ -214,7 +214,7 @@ test.describe("upload API checks the real file", () => {
 });
 
 test("the editor sits on a flat shirt that takes the chosen colour", async ({ page }) => {
-  // The shirt drawing's first path is the shirt body, filled with the garment colour.
+  // The drawing's first visible path (outside <defs>) is the shirt body, in the garment colour.
   const shirtFill = (side: "Front" | "Back") =>
     page
       .getByRole("tabpanel", { name: new RegExp(side) })
