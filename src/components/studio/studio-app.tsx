@@ -223,39 +223,79 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
           />
         </div>
 
-        <p id={editorHelpId} className="text-fg-muted text-sm">
-          {t.studio.editorHelp}
-        </p>
-        {/* The editor sits on a flat shirt in the chosen colour, as on dinschrift.ch. */}
-        <div
-          ref={editorArea}
-          // The whole shirt fits the screen height on laptops (the stage is 5 : 6).
-          className="mx-auto w-full max-w-[min(36rem,calc((100svh-6rem)*5/6))]"
-        >
-          {SIDES.map((s) => (
-            <div
-              key={s}
-              role="tabpanel"
-              hidden={studio.side !== s}
-              aria-label={t.studio.editorLabel(t.studio.sides[s])}
-            >
-              <ShirtStage side={s} garmentHex={garmentHex} aspect={aspectOf(s)}>
-                <div
-                  // "application": the arrow keys move the selected layer instead of scrolling the page.
-                  role="application"
-                  aria-roledescription="design editor"
-                  tabIndex={0}
-                  onKeyDown={onEditorKey}
-                  aria-describedby={editorHelpId}
-                  aria-label={t.studio.editorLabel(t.studio.sides[s])}
-                  className="size-full"
+        {/* Tool rail beside the workbench (above it on phones), like dinschrift.ch's designer. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          <div
+            role="group"
+            aria-label={t.studio.add}
+            className="grid grid-cols-3 gap-2 sm:w-24 sm:grid-cols-1"
+          >
+            <ToolTile icon="text" label={t.studio.addText} onClick={studio.addText} />
+            <ToolTile icon="image" label={t.studio.uploadImage} onClick={() => fileInput.current?.click()} />
+            {config.readyDesigns.length > 0 && (
+              <ToolTile
+                icon="designs"
+                label={t.studio.readyDesigns}
+                onClick={() => {
+                  const el = document.getElementById("studio-designs");
+                  el?.scrollIntoView({ block: "start" });
+                  el?.querySelector("button")?.focus({ preventScroll: true });
+                }}
+              />
+            )}
+            <input
+              ref={fileInput}
+              type="file"
+              accept={UPLOAD_TYPES.join(",")}
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => {
+                void onFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </div>
+          {/* The editor sits on a flat shirt in the chosen colour, as on dinschrift.ch. */}
+          <div
+            ref={editorArea}
+            // The whole shirt fits the screen height on laptops (the stage is 350 : 438).
+            className="mx-auto w-full max-w-[min(36rem,calc((100svh-6rem)*0.8))] min-w-0 flex-1"
+          >
+            {SIDES.map((s) => (
+              <div
+                key={s}
+                role="tabpanel"
+                hidden={studio.side !== s}
+                aria-label={t.studio.editorLabel(t.studio.sides[s])}
+              >
+                <ShirtStage
+                  side={s}
+                  garmentHex={garmentHex}
+                  widthCm={config.areas[s].widthMm / 10}
+                  heightCm={config.areas[s].heightMm / 10}
                 >
-                  <canvas ref={studio.bindCanvas(s)} data-side={s} />
-                </div>
-              </ShirtStage>
-            </div>
-          ))}
+                  <div
+                    // "application": the arrow keys move the selected layer instead of scrolling the page.
+                    role="application"
+                    aria-roledescription="design editor"
+                    tabIndex={0}
+                    onKeyDown={onEditorKey}
+                    aria-describedby={editorHelpId}
+                    aria-label={t.studio.editorLabel(t.studio.sides[s])}
+                    className="size-full"
+                  >
+                    <canvas ref={studio.bindCanvas(s)} data-side={s} />
+                  </div>
+                </ShirtStage>
+              </div>
+            ))}
+          </div>
         </div>
+        <p id={editorHelpId} className="text-fg-muted text-sm sm:pl-27">
+          {t.studio.editorHelp} {t.studio.uploadHint}
+        </p>
+        {uploadError && <Alert tone="danger">{uploadError}</Alert>}
         {!editorOnScreen && studio.layers[studio.side].length > 0 && (
           <MiniPreview
             side={studio.side}
@@ -275,65 +315,38 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
       </div>
 
       {/* ── Tools ── */}
-      <aside className="flex flex-col gap-6">
-        <section aria-labelledby="add-heading" className="rounded-card border-border bg-surface border p-4">
-          <h2 id="add-heading" className="text-xl">
-            {t.studio.add}
-          </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={studio.addText}>
-              {t.studio.addText}
-            </Button>
-            <Button variant="secondary" onClick={() => fileInput.current?.click()}>
-              {t.studio.uploadImage}
-            </Button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept={UPLOAD_TYPES.join(",")}
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(e) => {
-                void onFile(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </div>
-          <p className="text-fg-muted mt-2 text-sm">{t.studio.uploadHint}</p>
-          {uploadError && (
-            <Alert tone="danger" className="mt-3">
-              {uploadError}
-            </Alert>
-          )}
-          {config.readyDesigns.length > 0 && (
-            <>
-              <h3 className="mt-4 font-sans text-sm font-semibold">{t.studio.readyDesigns}</h3>
-              <ul className="mt-2 grid max-h-48 grid-cols-4 gap-2 overflow-y-auto">
-                {config.readyDesigns.map((d) => (
-                  <li key={d.id}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void studio.addImage(d.imageUrl, {
-                          kind: "design",
-                          label: d.title,
-                          designId: d.id,
-                          naturalWidthPx: null,
-                        })
-                      }
-                      className="rounded-control border-border bg-surface-muted aspect-square w-full overflow-hidden border"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={d.thumbUrl} alt="" className="size-full object-cover" loading="lazy" />
-                      <span className="sr-only">{t.studio.addDesign(d.title)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
+      {/* One panel: designs, layers, the selected layer, then price and order. */}
+      <aside className="rounded-card border-border bg-surface divide-border flex flex-col divide-y self-start overflow-hidden border">
+        {config.readyDesigns.length > 0 && (
+          <section id="studio-designs" aria-labelledby="designs-heading" className="scroll-mt-4 p-5">
+            <h2 id="designs-heading" className="text-xl">
+              {t.studio.readyDesigns}
+            </h2>
+            <p className="text-fg-muted mt-1 text-sm">{t.studio.readyDesignsHint}</p>
+            <ul className="mt-3 grid max-h-52 grid-cols-4 gap-2 overflow-y-auto">
+              {config.readyDesigns.map((d) => (
+                <li key={d.id}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void studio.addImage(d.imageUrl, {
+                        kind: "design",
+                        label: d.title,
+                        designId: d.id,
+                        naturalWidthPx: null,
+                      })
+                    }
+                    className="rounded-control border-border bg-surface-muted hover:border-primary aspect-square w-full overflow-hidden border transition-colors"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={d.thumbUrl} alt="" className="size-full object-cover" loading="lazy" />
+                    <span className="sr-only">{t.studio.addDesign(d.title)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <LayersPanel
           layers={studio.layers[studio.side]}
@@ -344,7 +357,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
 
         <PropertiesPanel layer={studio.selected} studio={studio} fonts={fonts} garmentHex={garmentHex} />
 
-        <section aria-labelledby="price-heading" className="rounded-card border-border bg-surface border p-4">
+        <section aria-labelledby="price-heading" className="bg-surface-muted p-5">
           <h2 id="price-heading" className="text-xl">
             {t.studio.priceTitle}
           </h2>
@@ -371,11 +384,13 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
                 <dd className="tabular-nums">{formatChf(config.secondSideSurchargeRappen)}</dd>
               </div>
             )}
-            <div className="border-border mt-1 flex justify-between border-t pt-2 text-base font-semibold">
-              <dt>{t.studio.total}</dt>
-              <dd className="text-primary tabular-nums">
+            <div className="border-border-strong/40 mt-2 flex items-baseline justify-between border-t pt-3 font-semibold">
+              <dt className="text-base">{t.studio.total}</dt>
+              <dd className="text-primary font-display text-2xl tracking-tight tabular-nums">
                 {formatChf(total)}{" "}
-                <span className="text-fg-muted text-sm font-normal">{t.price.inclVat}</span>
+                <span className="text-fg-muted font-sans text-sm font-normal tracking-normal">
+                  {t.price.inclVat}
+                </span>
               </dd>
             </div>
           </dl>
@@ -443,7 +458,7 @@ function LayersPanel({
   uploads: Record<string, "uploading" | "failed">;
 }) {
   return (
-    <section aria-labelledby="layers-heading" className="rounded-card border-border bg-surface border p-4">
+    <section aria-labelledby="layers-heading" className="p-5">
       <h2 id="layers-heading" className="text-xl">
         {t.studio.layers}
       </h2>
@@ -540,7 +555,7 @@ function PropertiesPanel({
     [layer, garmentHex],
   );
   return (
-    <section aria-labelledby="props-heading" className="rounded-card border-border bg-surface border p-4">
+    <section aria-labelledby="props-heading" className="p-5">
       <h2 id="props-heading" className="text-xl">
         {t.studio.properties}
       </h2>
@@ -666,5 +681,49 @@ function PropertiesPanel({
         </div>
       )}
     </section>
+  );
+}
+
+const TOOL_ICONS = {
+  // Simple line icons, drawn in the current text colour.
+  text: "M5 6V4h14v2M12 4v16M9 20h6",
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5h.01",
+  designs: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+} as const;
+
+/** A big tool button on the rail beside the workbench: an icon with its label under it. */
+function ToolTile({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: keyof typeof TOOL_ICONS;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-card border-border bg-surface text-primary hover:border-primary hover:bg-primary-soft flex flex-col items-center gap-1.5 border px-2 py-3 text-xs font-semibold transition-colors"
+    >
+      <span
+        className="bg-primary-soft flex size-9 items-center justify-center rounded-full"
+        aria-hidden="true"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="size-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={TOOL_ICONS[icon]} />
+        </svg>
+      </span>
+      {label}
+    </button>
   );
 }

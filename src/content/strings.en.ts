@@ -126,7 +126,35 @@ export const en = {
   },
   studio: {
     title: "Design your own",
-    intro: "Add your photo, logo or text, place it on the front and back, and see it on the shirt.",
+    intro:
+      "Your idea, your rules. Add words, a photo or your logo, place it on the front or back, and watch the shirt change as you go.",
+    stepsLabel: "How it works",
+    goodToKnow: "Good to know",
+    facts: {
+      quality: {
+        title: "Checked for a sharp print",
+        body: "We check every photo's resolution as you place it, and tell you before you order if it might print soft.",
+      },
+      sides: {
+        title: "Front, back or both",
+        body: (surcharge: string) =>
+          `Each side has its own 30 × 40 cm print area. Printing on a second side adds ${surcharge}.`,
+      },
+      printing: {
+        title: "Printed when you order",
+        body: "We print your shirt in our Zürich studio with DTG or DTF printing, then send it to you or keep it ready for pickup.",
+      },
+      bulk: {
+        title: "Ordering for a team or event?",
+        body: "For larger orders, write to us and we'll help you plan sizes, colours and timing.",
+        link: "Contact us",
+      },
+    },
+    steps: [
+      { title: "Add your idea", body: "Text, a photo or your logo." },
+      { title: "Place it", body: "Front, back or both, up to 30 × 40 cm." },
+      { title: "Order", body: "Pick a size. We print it in Zürich." },
+    ],
     loading: "Loading the studio…",
     unavailable: "The studio is not available right now. Please try again later.",
     sides: { FRONT: "Front", BACK: "Back" } as Record<"FRONT" | "BACK", string>,
@@ -134,15 +162,16 @@ export const en = {
     garmentColour: "Shirt colour",
     editorLabel: (side: string) => `${side} print area, 30 × 40 cm`,
     editorHelp:
-      "Select a layer, then use the arrow keys to move it (Shift for bigger steps), Delete to remove it and Escape to deselect.",
+      "Drag to move, pull a corner to resize. With the keyboard: select a layer, then use the arrow keys to move it (Shift for bigger steps), Delete to remove it and Escape to deselect.",
     add: "Add",
     addText: "Add text",
     uploadImage: "Upload image",
-    uploadHint: "PNG, JPG, WEBP or SVG, up to 15 MB.",
+    uploadHint: "Images: PNG, JPG, WEBP or SVG, up to 15 MB.",
     readyDesigns: "Our designs",
+    readyDesignsHint: "Tap one to put it on your shirt, then add your own text.",
     addDesign: (title: string) => `Add ${title}`,
     layers: "Layers",
-    noLayers: "Nothing here yet. Add text or an image.",
+    noLayers: "Your shirt is empty. Add text, an image or one of our designs to start.",
     moveUp: "Move up",
     moveDown: "Move down",
     remove: "Remove",
@@ -650,12 +679,39 @@ export const en = {
   pages: {
     about: {
       title: "About ONE·PAC",
-      // TODO(onepac): replace with OnePac's own story.
-      body: [
-        "ONE·PAC is a print-on-demand clothing studio in Zürich. Every piece is printed when you order it, so nothing is mass-produced and nothing goes to waste.",
-        "Choose one of our designs, or make your own in the design studio: upload a logo or photo, add text, and see it on the shirt before you order.",
-        "You are welcome to visit us at Heinrichstrasse 75 in Zürich and pick up your order in person.",
+      // From OnePac's current About page (onepac.shop/about-us). TODO(onepac): confirm the year,
+      // the team size and the wording, or send your own story.
+      intro: "We turn ideas, memories and messages into clothes people wear. Printed in Zürich since 2018.",
+      storyTitle: "A small studio in Zürich",
+      story: [
+        "OnePac started in Zürich in 2018, printing T-shirts, hoodies, caps and personalised photo gifts. Today a team of eight prints every order in our studio at Heinrichstrasse 75.",
+        "Nothing waits on a shelf. Each piece is printed after you order it, in the design, colour and size you chose, so we don't make stock that nobody wants.",
       ],
+      makeTitle: "What we print",
+      make: [
+        "T-shirts, hoodies with a front or back print, sweatshirts, sleeveless tops and caps",
+        "Six colours: black, blue, green, red, white and yellow, in sizes S to XL",
+        "Hundreds of ready-made designs, on themes from Africa and animals to cities and quotes",
+        "Your own design: a logo, a photo or your words, placed in our online studio",
+      ],
+      howTitle: "How we print",
+      how: [
+        {
+          title: "DTG, direct to garment",
+          body: "The ink goes straight into the fabric, like a photo printer for clothes. Soft to touch, with fine detail and smooth colour.",
+        },
+        {
+          title: "DTF, direct to film",
+          body: "The design is printed on film and pressed onto the garment. Bright and durable, and strong on dark fabrics.",
+        },
+      ],
+      howNote:
+        "Both work for a single piece or a large order. We pick the right method for your design and garment.",
+      forTitle: "Who we print for",
+      visitTitle: "Visit us",
+      visit:
+        "Our studio is also our pickup point. Come by to collect your order, or to talk about a custom or larger order.",
+      contactLink: "Contact us",
     },
     contact: {
       title: "Contact",
