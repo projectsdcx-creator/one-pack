@@ -679,6 +679,7 @@ export const en = {
   pages: {
     about: {
       title: "About ONE·PAC",
+      metaTitle: "About us", // the tab adds "· ONE·PAC"
       // From OnePac's current About page (onepac.shop/about-us). TODO(onepac): confirm the year,
       // the team size and the wording, or send your own story.
       intro: "We turn ideas, memories and messages into clothes people wear. Printed in Zürich since 2018.",

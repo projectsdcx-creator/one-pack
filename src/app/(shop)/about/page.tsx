@@ -9,7 +9,7 @@ import { t } from "@/content/strings";
 const copy = t.pages.about;
 
 export const metadata: Metadata = {
-  title: copy.title,
+  title: copy.metaTitle,
   description: copy.intro,
   alternates: { canonical: "/about" },
 };
