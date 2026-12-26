@@ -218,11 +218,12 @@ test("the editor sits on a flat shirt that takes the chosen colour", async ({ pa
   const shirtFill = (side: "Front" | "Back") =>
     page
       .getByRole("tabpanel", { name: new RegExp(side) })
+      .getByTestId("studio-shirt")
       .locator("svg > path")
       .first()
       .getAttribute("fill");
   const front = page.getByRole("tabpanel", { name: /Front/ });
-  await expect(front.locator("svg")).toBeVisible();
+  await expect(front.getByTestId("studio-shirt")).toBeVisible();
   await expect(front.locator("canvas[data-side=FRONT]").first()).toBeVisible();
   const before = await shirtFill("Front");
 

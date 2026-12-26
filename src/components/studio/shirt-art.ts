@@ -15,8 +15,9 @@ export const PRINT_BOX: Record<Side, { x: number; y: number; width: number }> = 
   BACK: { x: 213, y: 100, width: 174 },
 };
 
-/** The part the editor shows: the torso with the sleeves cut, so the print area is large. */
-export const STAGE_VIEW = { x: 125, y: 30, width: 350, height: 420 };
+/** The part the editor shows: the torso with the sleeves cut, so the print area is large, plus
+ * room at the top and left for the rulers. */
+export const STAGE_VIEW = { x: 125, y: 12, width: 350, height: 438 };
 
 /** Background of the stage and of the cart picture (the "sand" colour token). */
 export const BACKDROP = "#ece5d4";
