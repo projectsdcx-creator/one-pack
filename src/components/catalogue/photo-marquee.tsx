@@ -69,8 +69,8 @@ export function PhotoMarquee({ cards }: { cards: ProductCardData[] }) {
           >
             <div
               className={cn(
-                "motion-safe:animate-marquee flex w-max group-focus-within/marquee:[animation-play-state:paused] group-hover/marquee:[animation-play-state:paused]",
-                r === 1 && "[animation-direction:reverse]",
+                "flex w-max group-focus-within/marquee:[animation-play-state:paused] group-hover/marquee:[animation-play-state:paused]",
+                r === 0 ? "motion-safe:animate-marquee" : "motion-safe:animate-marquee-reverse",
                 paused && "[animation-play-state:paused]",
               )}
             >
