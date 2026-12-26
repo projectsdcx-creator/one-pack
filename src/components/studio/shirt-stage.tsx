@@ -74,6 +74,7 @@ export function ShirtStage({
       </svg>
       <div
         aria-hidden="true"
+        data-testid="studio-shirt"
         className="absolute inset-0 [&>svg]:size-full"
         // Our own constant drawing; only the checked colour varies (see shirtSvg).
         dangerouslySetInnerHTML={{ __html: shirtSvg(side, garmentHex, { id: `${id}s`, view: v }) }}
