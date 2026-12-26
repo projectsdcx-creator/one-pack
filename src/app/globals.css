@@ -62,6 +62,7 @@
      reduced-motion rule below shortens animations, which would make an endless one flicker. */
   --animate-marquee: marquee 90s linear infinite;
   --animate-slogans: marquee 32s linear infinite;
+  --animate-ticker: marquee 50s linear infinite;
   --animate-photo-in: photo-in 0.55s ease both;
   --animate-bump: bump 0.45s ease;
   @keyframes marquee {

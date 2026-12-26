@@ -12,6 +12,21 @@ export const en = {
     strip: "A little more you. A lot more colour.",
     stripRight: "Creative printing · Switzerland",
   },
+  /** The moving line at the very top of every shop page. Keep every line true for OnePac. */
+  ticker: {
+    label: "About OnePac",
+    pause: "Pause the moving bar",
+    play: "Play the moving bar",
+    items: [
+      "A little more you. A lot more colour.",
+      "Printed to order in Zürich",
+      "Design your own T-shirt in 3D",
+      "T-shirts, hoodies, sweatshirts, sleeveless tops and caps",
+      "6 colours · sizes S to XL",
+      "Pay with card or TWINT",
+      "Creative printing · Switzerland",
+    ],
+  },
   a11y: {
     skipToContent: "Skip to content",
     mainNav: "Main",
@@ -610,6 +625,7 @@ export const en = {
     marqueeTitle: { before: "Good ideas", accent: "keep moving" },
     marqueeBody: "A little look at the colours and designs in the OnePac collection.",
     marqueeLabel: "Designs from the OnePac collection",
+    marqueeLabel2: "More designs from the OnePac collection",
     marqueePause: "Pause",
     marqueePlay: "Play",
     exploreShop: "Explore the shop",

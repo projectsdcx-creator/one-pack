@@ -340,7 +340,7 @@ function Steps() {
 async function MovingDesigns() {
   await connection(); // catalogue data is read at request time, never during the build
   const cards = await getDesignCards("newest");
-  const moving = mixedCards(cards, 20);
+  const moving = mixedCards(cards, 32); // two rows of 16
   // A strip needs photos; a catalogue without them (development, tests) gets the plain grid.
   if (moving.length < 6) return <ProductGrid cards={cards.slice(0, 8)} />;
   return <PhotoMarquee cards={moving} />;
