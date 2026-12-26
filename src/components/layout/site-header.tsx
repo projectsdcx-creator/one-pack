@@ -5,18 +5,14 @@ import { t } from "@/content/strings";
 import { Suspense } from "react";
 import { CartCount, CartLink } from "./cart-link";
 import { MobileNav } from "./mobile-nav";
+import { Ticker } from "./ticker";
 import { mainNav } from "./nav-links";
 
 export function SiteHeader() {
   return (
     <header className="relative">
-      {/* Brand strip, as in OnePac's demo. */}
-      <div className="on-dark bg-primary text-bg">
-        <Container className="flex h-8 items-center justify-between gap-4 text-[9px] font-bold tracking-[0.16em] uppercase">
-          <span>{t.brand.strip}</span>
-          <span className="hidden sm:inline">{t.brand.stripRight}</span>
-        </Container>
-      </div>
+      {/* Brand strip, as in OnePac's demo, now a moving line. */}
+      <Ticker />
       <div className="border-border bg-bg border-b">
         <Container className="flex h-20 items-center justify-between gap-4">
           <Link href="/" aria-label={t.a11y.home}>
