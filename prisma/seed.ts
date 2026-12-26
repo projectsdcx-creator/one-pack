@@ -21,8 +21,8 @@ interface GarmentSeed {
   basePriceRappen: number;
   studioEnabled: boolean;
   printAreasMm: Partial<Record<PrintSide, [width: number, height: number]>>;
-  /** Built-in studio model, served from public/. Used only while no model has been uploaded. */
-  defaultModelUrl?: string;
+  /** Sizes this garment comes in (default: S to XL). */
+  sizes?: string[];
 }
 
 // TODO(onepac): confirm per-garment prices. Only T-shirt (49.99) and cap (35.00) are known.
@@ -35,15 +35,13 @@ const garments: GarmentSeed[] = [
     basePriceRappen: 4999,
     studioEnabled: true,
     printAreasMm: { FRONT: [300, 400], BACK: [300, 400] },
-    // Built by scripts/models/build_shirt.py. Replace by uploading OnePac's model in admin.
-    defaultModelUrl: "/models/onepac-tshirt.glb",
   },
   {
     code: "HOODIEF",
     slug: "hoodie-front",
     name: "Hoodie (front print)",
     basePriceRappen: 6999,
-    studioEnabled: false,
+    studioEnabled: true,
     printAreasMm: { FRONT: [300, 300] },
   },
   {
@@ -51,7 +49,7 @@ const garments: GarmentSeed[] = [
     slug: "hoodie-back",
     name: "Hoodie (back print)",
     basePriceRappen: 6999,
-    studioEnabled: false,
+    studioEnabled: true,
     printAreasMm: { BACK: [300, 400] },
   },
   {
@@ -59,7 +57,7 @@ const garments: GarmentSeed[] = [
     slug: "sweatshirt",
     name: "Sweatshirt",
     basePriceRappen: 5999,
-    studioEnabled: false,
+    studioEnabled: true,
     printAreasMm: { FRONT: [300, 400], BACK: [300, 400] },
   },
   {
@@ -67,7 +65,7 @@ const garments: GarmentSeed[] = [
     slug: "sleeveless",
     name: "Sleeveless",
     basePriceRappen: 3999, // the live shop's price (snapshot 2026-12-01)
-    studioEnabled: false,
+    studioEnabled: true,
     printAreasMm: { FRONT: [300, 400], BACK: [300, 400] },
   },
   {
@@ -75,8 +73,19 @@ const garments: GarmentSeed[] = [
     slug: "cap",
     name: "Cap",
     basePriceRappen: 3500,
-    studioEnabled: false,
+    studioEnabled: true,
     printAreasMm: { FRONT: [100, 60] },
+  },
+  {
+    // New for the studio (2026-12-27): not sold in the old shop, so it has no catalogue designs
+    // and stays out of the shop pages. TODO(onepac): price, colours and print area of the bag.
+    code: "BAG",
+    slug: "tote-bag",
+    name: "Tote bag",
+    basePriceRappen: 2999,
+    studioEnabled: true,
+    printAreasMm: { FRONT: [300, 300], BACK: [300, 300] },
+    sizes: ["ONE"],
   },
 ];
 
@@ -91,7 +100,9 @@ const colours = [
 ];
 
 // TODO(onepac): caps are probably one-size; confirm before the cap gets its own size handling.
-const sizes = ["S", "M", "L", "XL"];
+const DEFAULT_SIZES = ["S", "M", "L", "XL"];
+// "ONE" is shown as "One size" (src/lib/sizes.ts).
+const sizes = [...DEFAULT_SIZES, "ONE"];
 
 const themes = [
   { slug: "africa", name: "Africa" },
@@ -218,14 +229,6 @@ async function main() {
         descriptionTemplate: descriptionTemplate(g.name),
       },
     });
-    if (g.defaultModelUrl) {
-      // Only fills an empty slot: an uploaded model always wins. (If staff chose the stand-in,
-      // re-seeding brings the built-in model back.)
-      await db.garment.updateMany({
-        where: { id: garment.id, modelUrl: null },
-        data: { modelUrl: g.defaultModelUrl },
-      });
-    }
     for (const [side, [widthMm, heightMm]] of Object.entries(g.printAreasMm) as [
       PrintSide,
       [number, number],
@@ -250,14 +253,19 @@ async function main() {
     await db.size.upsert({ where: { code }, update: { sortOrder: i }, create: { code, sortOrder: i } });
   }
 
-  // Variants: every garment × colour × size.
+  // Variants: every garment × colour × the garment's sizes.
   const [allGarments, allColours, allSizes] = await Promise.all([
     db.garment.findMany(),
     db.colour.findMany(),
     db.size.findMany(),
   ]);
+  const sizesOf = (code: string) => garments.find((g) => g.code === code)?.sizes ?? DEFAULT_SIZES;
   const variantRows = allGarments.flatMap((g) =>
-    allColours.flatMap((c) => allSizes.map((s) => ({ garmentId: g.id, colourId: c.id, sizeId: s.id }))),
+    allColours.flatMap((c) =>
+      allSizes
+        .filter((s) => sizesOf(g.code).includes(s.code))
+        .map((s) => ({ garmentId: g.id, colourId: c.id, sizeId: s.id })),
+    ),
   );
   const created = await db.garmentVariant.createMany({ data: variantRows, skipDuplicates: true });
 

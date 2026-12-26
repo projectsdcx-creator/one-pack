@@ -122,6 +122,17 @@ describe.skipIf(!url)("saveCustomisation (database)", () => {
     expect(objects[0].src).toBe("https://cdn.test/uploads/test/u-ready.png");
   });
 
+  it("saves designs for other products, but only on the sides they can be printed on", async () => {
+    const cap = (back: unknown[]) => {
+      const i = input([text], back);
+      return { ...i, design: { ...i.design, garmentCode: "CAP" } };
+    };
+    // The seed gives the cap a front print area only.
+    const saved = await saveCustomisation(db, storage, cap([]));
+    expect(saved.sides).toEqual(["FRONT"]);
+    await expect(saveCustomisation(db, storage, cap([text]))).rejects.toMatchObject({ code: "BAD_SIDE" });
+  });
+
   it("requires consent for prints under 150 DPI, then flags them", async () => {
     await expect(saveCustomisation(db, storage, input([image(0.6)]))).rejects.toMatchObject({
       code: "LOW_DPI_NOT_ACCEPTED",

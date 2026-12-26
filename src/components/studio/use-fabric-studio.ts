@@ -117,9 +117,11 @@ export function useFabricStudio(opts: {
   areas: Record<Side, PrintArea>;
   garmentHex: string;
   fonts: { id: string; family: string }[];
+  /** The side shown first (a back-print-only garment starts on the back). */
+  initialSide?: Side;
 }): FabricStudio {
   const canvases = useRef<Partial<Record<Side, Canvas>>>({});
-  const [side, setSide] = useState<Side>("FRONT");
+  const [side, setSide] = useState<Side>(opts.initialSide ?? "FRONT");
   const [layers, setLayers] = useState<Record<Side, LayerInfo[]>>({ FRONT: [], BACK: [] });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [renderTick, setRenderTick] = useState(0);

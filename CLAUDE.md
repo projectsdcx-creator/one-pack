@@ -52,7 +52,7 @@ Moved from Hostinger KVM 1 on 2026-12-22 (docs/decisions.md).
 
 The current shop has 2,288 products: **505 designs**, each on one or more of 6 product types (T-shirt 323, cap 497, sweatshirt 499, sleeveless 323, hoodie front/back 323 each), × 6 colours × 4 sizes. (The brief originally estimated ~120 designs; the first real dry run showed 505.) **Store each design once.**
 
-- **Garment:** T-shirt, Hoodie (front), Hoodie (back), Sweatshirt, Sleeveless, Cap. Each has a base price in CHF, print areas per side (cm) and a `studioEnabled` flag (the old `modelUrl` column is unused since the 3D preview was dropped).
+- **Garment:** T-shirt, Hoodie (front), Hoodie (back), Sweatshirt, Sleeveless, Cap, and Tote bag (studio only, one size "ONE", shown as "One size"). Each has a base price in CHF, print areas per side (cm) and a `studioEnabled` flag (the old `modelUrl` column is unused since the 3D preview was dropped).
 - **Colour:** Black, Blue, Green, Red, White, Yellow (use these names, matching current stock).
 - **Size:** S, M, L, XL.
 - **GarmentVariant:** garment × colour × size. SKU format: `OP-<GARMENT>-<DESIGNNO>-<COLOUR>-<SIZE>`.
@@ -86,7 +86,7 @@ Current prices: T-shirt CHF 49.99, cap CHF 35.00. The second print side is a sur
 - Multi-layer: images, text (Archivo Black, Bebas Neue, Permanent Marker, with automatic contrast against the garment colour), ready-made designs.
 - Each layer can be moved, scaled, rotated, deleted and reordered.
 - Presets: centre, left chest, full back. Width shown in cm.
-- **No 3D** (decided 2026-12-26, like dinschrift.ch's designer): the editor sits on a flat shirt drawn in code (`src/components/studio/shirt-art.ts`), front or back, in the chosen colour, with the dashed print area on the chest. The 6 colours change the shirt.
+- **No 3D** (decided 2026-12-26, like dinschrift.ch's designer): the editor sits on a flat garment drawn in code (`src/components/studio/shirt-art.ts`), front or back, in the chosen colour, on a cutting mat with cm rulers, with the dashed print area where it prints. The colours change the garment.
 - Uploads: PNG, JPG, WEBP, SVG, at most 15 MB, sent directly to R2 via a presigned URL. The server checks the type and reads the pixel size.
 - **DPI** = px width ÷ (printed cm ÷ 2.54):
   - 250 or more: good.
@@ -94,7 +94,7 @@ Current prices: T-shirt CHF 49.99, cap CHF 35.00. The second print side is a sur
   - Under 150: the customer must tick "I accept a blurry print", and the order is flagged in admin.
 - Print file: per used side, a **3543 × 4724 px transparent PNG** (30 × 40 cm at 300 DPI), rendered by resvg in the job queue after payment, from an SVG the server builds from the saved, sanitised Fabric JSON (never an SVG sent by the browser).
 - Pictures of the whole shirt with the print (front and back, 600 × 600 PNG) are made in the browser on add-to-cart and stored with the customisation.
-- v1: **T-shirt only**. Other garments come later; keep the code garment-agnostic.
+- **Every product** (since 2026-12-27): T-shirt, Hoodie (front print), Hoodie (back print), Sweatshirt, Sleeveless, Cap and a new Tote bag, chosen in a product picker. Each has its own drawing (`shirt-art.ts`), sides and print areas from the database (the cap: front only, 10 × 6 cm). The code stays garment-agnostic: a studio-enabled garment with print areas appears in the picker.
 
 ## 7. WooCommerce migration (`scripts/migrate-woo/`)
 
@@ -139,7 +139,7 @@ ONE·PAC: "Print your story", "Wear your story". Cream background, dark green, c
 
 **In:**
 - all public pages
-- the design studio for T-shirts
+- the design studio for every product (including a new tote bag)
 - cart and Stripe checkout
 - order and status emails
 - admin board, job sheet, catalogue admin
@@ -150,7 +150,6 @@ ONE·PAC: "Print your story", "Wear your story". Cream background, dark green, c
 
 **Out (later upsells):**
 - customer accounts
-- the studio for other garments
 - German version
 - discount codes
 - saved-design gallery
@@ -166,7 +165,7 @@ We build one module at a time, with no day-based schedule. A module is done when
 | 2 | **Design system** ✅ (brand from the client demo, applied 2026-12-13) | Tokens from the client demo, fonts, layout (header, footer with Impressum), buttons, forms, product card, price display | Components render on a style page, AA contrast checked | Confirm demo colours/type if unclear |
 | 3 | **Catalogue migration** ✅ (images to R2 pending an R2 bucket) | `scripts/migrate-woo/` (section 7): snapshot, transform, images to R2 + WebP, SKUs, redirects, report | Idempotent dry run on the real shop: 0 unmapped URLs, unparsed titles listed | WooCommerce read-only key, R2 bucket |
 | 4 | **Storefront** ✅ (prices provisional until OnePac confirms them) | `/`, `/shop`, `/shop/[garment]`, `/themes/[theme]`, `/p/[garment]/[design]`, about/contact/FAQ/shipping pages | Browse and view every migrated listing with correct CHF prices | Prices per garment |
-| 5 | **Design Studio** ✅ (editor on a flat shirt, front and back, like dinschrift.ch; the 3D preview and the admin model upload were removed on 2026-12-26) | Section 6: Fabric editor, uploads, DPI checks, shirt pictures, add-to-cart | Customer can design a T-shirt front + back and add it to the cart | (none) |
+| 5 | **Design Studio** ✅ (editor on a flat garment, like dinschrift.ch; every product since 2026-12-27; the 3D preview and the admin model upload were removed on 2026-12-26) | Section 6: Fabric editor, uploads, DPI checks, shirt pictures, add-to-cart | Customer can design a T-shirt front + back and add it to the cart | (none) |
 | 6 | **Cart & checkout** (code ✅; a real Stripe test payment needs the Stripe key + staging) | Cart, server pricing, shipping, Stripe Checkout, webhook → order, confirmation and status emails, `/order/[number]` | Test payment (card, TWINT) creates exactly one paid order and sends the email | Stripe account, shipping rates, VAT status |
 | 7 | **Admin & production** ✅ | Auth.js + 2FA, orders board, order detail + A4 job sheet, print-file jobs, catalogue admin (incl. adding designs and photos), refunds through Stripe, uploads review, redirects, settings | Staff can take an order from Paid to Completed and download print files | Staff list and roles |
 | 8 | **Legal & SEO** ✅ (legal texts are drafts until OnePac confirms them) | Impressum, privacy, terms, sitemap, robots, canonicals, structured data, redirect middleware with miss logging | All legal pages live, old URLs redirect | Legal texts, Impressum email and phone |

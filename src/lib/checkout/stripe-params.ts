@@ -1,4 +1,5 @@
 import type { CheckoutSnapshot } from "./snapshot";
+import { sizeLabel } from "@/lib/sizes";
 
 /**
  * Stripe Checkout Session parameters from a snapshot. Pure, so it is unit-tested.
@@ -49,7 +50,7 @@ export function toSessionParams(
         currency: "chf",
         unit_amount: l.unitPriceRappen + l.surchargeRappen,
         product_data: {
-          name: `${l.title} – ${l.garmentName} (${l.colourName}, ${l.sizeCode})`,
+          name: `${l.title} – ${l.garmentName} (${l.colourName}, ${sizeLabel(l.sizeCode)})`,
           ...(l.surchargeRappen > 0 ? { description: "Printed front and back" } : {}),
         },
       },

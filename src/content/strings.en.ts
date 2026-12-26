@@ -58,6 +58,7 @@ export const en = {
     ctaMake: "Make it yours",
     comingSoon: "Our new shop is on its way.",
   },
+  sizes: { one: "One size" },
   price: {
     from: "from",
     inclVat: "incl. VAT",
@@ -127,7 +128,7 @@ export const en = {
   studio: {
     title: "Design your own",
     intro:
-      "Your idea, your rules. Add words, a photo or your logo, place it on the front or back, and watch the shirt change as you go.",
+      "Your idea, your rules. Add words, a photo or your logo, place it on the front or back, and watch it come together as you go.",
     stepsLabel: "How it works",
     goodToKnow: "Good to know",
     facts: {
@@ -138,11 +139,11 @@ export const en = {
       sides: {
         title: "Front, back or both",
         body: (surcharge: string) =>
-          `Each side has its own 30 × 40 cm print area. Printing on a second side adds ${surcharge}.`,
+          `Shirts, hoodies and bags have a front and a back print area, up to 30 × 40 cm. Printing on a second side adds ${surcharge}.`,
       },
       printing: {
         title: "Printed when you order",
-        body: "We print your shirt in our Zürich studio with DTG or DTF printing, then send it to you or keep it ready for pickup.",
+        body: "We print your piece in our Zürich studio with DTG or DTF printing, then send it to you or keep it ready for pickup.",
       },
       bulk: {
         title: "Ordering for a team or event?",
@@ -152,15 +153,21 @@ export const en = {
     },
     steps: [
       { title: "Add your idea", body: "Text, a photo or your logo." },
-      { title: "Place it", body: "Front, back or both, up to 30 × 40 cm." },
+      { title: "Place it", body: "Front, back or both, sized to the centimetre." },
       { title: "Order", body: "Pick a size. We print it in Zürich." },
     ],
     loading: "Loading the studio…",
     unavailable: "The studio is not available right now. Please try again later.",
     sides: { FRONT: "Front", BACK: "Back" } as Record<"FRONT" | "BACK", string>,
     sideTabs: "Print side",
-    garmentColour: "Shirt colour",
-    editorLabel: (side: string) => `${side} print area, 30 × 40 cm`,
+    product: "What would you like to design?",
+    switchTitle: (name: string) => `Start a new design on the ${name}?`,
+    switchBody: "Your current design will be cleared. Each product has its own print area.",
+    switchConfirm: "Start new design",
+    switchCancel: "Keep my design",
+    garmentColour: "Colour",
+    editorLabel: (side: string, widthCm: number, heightCm: number) =>
+      `${side} print area, ${widthCm} × ${heightCm} cm`,
     editorHelp:
       "Drag to move, pull a corner to resize. With the keyboard: select a layer, then use the arrow keys to move it (Shift for bigger steps), Delete to remove it and Escape to deselect.",
     add: "Add",
@@ -168,10 +175,10 @@ export const en = {
     uploadImage: "Upload image",
     uploadHint: "Images: PNG, JPG, WEBP or SVG, up to 15 MB.",
     readyDesigns: "Our designs",
-    readyDesignsHint: "Tap one to put it on your shirt, then add your own text.",
+    readyDesignsHint: "Tap one to add it, then add your own text.",
     addDesign: (title: string) => `Add ${title}`,
     layers: "Layers",
-    noLayers: "Your shirt is empty. Add text, an image or one of our designs to start.",
+    noLayers: "Nothing here yet. Add text, an image or one of our designs to start.",
     moveUp: "Move up",
     moveDown: "Move down",
     remove: "Remove",
@@ -188,7 +195,7 @@ export const en = {
     font: "Font",
     textColour: "Text colour",
     autoColour: "Auto (best contrast)",
-    lowContrast: "This colour is hard to read on the shirt.",
+    lowContrast: "This text colour is hard to read on the product.",
     quality: "Print quality",
     dpi: (dpi: number) => `${dpi} DPI`,
     vector: "Vector: always sharp",
