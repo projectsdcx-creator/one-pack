@@ -19,6 +19,11 @@ const pages = [
   "/cart",
 ];
 
+// Check the finished page: blocks fade in on scroll (RevealOnScroll), and mid-fade text is
+// half transparent, which axe reports as low contrast. With reduced motion everything is shown
+// at once, including blocks below the fold that axe would otherwise skip as invisible.
+test.use({ reducedMotion: "reduce" });
+
 for (const path of pages) {
   test(`${path} has no axe violations`, async ({ page }) => {
     await page.goto(path);

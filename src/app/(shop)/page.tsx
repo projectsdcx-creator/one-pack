@@ -6,7 +6,9 @@ import { AudienceIcon } from "@/components/brand/audience-icon";
 import { GarmentIcon } from "@/components/brand/garment-icon";
 import { CatalogueImg } from "@/components/catalogue/catalogue-img";
 import { PhotoMarquee } from "@/components/catalogue/photo-marquee";
+import { HeroRotator } from "@/components/home/hero-rotator";
 import { ProductGrid } from "@/components/catalogue/product-grid";
+import { revealDelay } from "@/components/motion/reveal";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -89,7 +91,7 @@ function SectionHead({
   link?: { href: string; label: string };
 }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-end lg:gap-12">
+    <div data-reveal className="grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-end lg:gap-12">
       <div>
         <Kicker>{kicker}</Kicker>
         <h2
@@ -196,53 +198,41 @@ function HeroBadges() {
   );
 }
 
-/** Two real products from the collection, pinned on the peach board like prints. */
+/**
+ * Real products from the collection pinned on the peach board like prints. They change every few
+ * seconds (featured designs first, garments taking turns): see HeroRotator.
+ */
 async function HeroPhotos() {
   await connection(); // catalogue data is read at request time, never during the build
-  const [main, second] = mixedCards(await getDesignCards("newest"), 2, { prefer: "T-Shirt" });
-  if (!main?.image || !second?.image) return <HeroArt />;
-  return (
-    <div className="relative mx-3 lg:order-1 lg:mx-0">
-      <div className="bg-peach relative aspect-[4/5]">
-        <HeroPrint card={main} className="top-[7%] left-[7%] w-[68%] -rotate-2" priority />
-        <HeroPrint card={second} className="right-[6%] bottom-[6%] w-[46%] rotate-3" />
-      </div>
-      <HeroBadges />
-    </div>
-  );
-}
-
-function HeroPrint({
-  card,
-  className,
-  priority,
-}: {
-  card: ProductCardData;
-  className: string;
-  priority?: boolean;
-}) {
-  return (
-    <Link
-      href={card.href}
-      className={cn(
-        "bg-surface absolute p-2 transition-transform duration-300 hover:rotate-0 sm:p-3",
-        className,
-      )}
-    >
-      <div className="bg-surface-muted aspect-square overflow-hidden">
-        <CatalogueImg image={card.image!} priority={priority} sizes="(min-width: 1024px) 32vw, 66vw" />
-      </div>
-      <span className="kicker text-fg mt-2 block truncate">
-        {card.title} · {card.garmentName}
-      </span>
-    </Link>
-  );
+  const picks = mixedCards(await getDesignCards("newest"), 16, { prefer: "T-Shirt" });
+  if (picks.length < 2) return <HeroArt />;
+  return <HeroRotator cards={picks} />;
 }
 
 function Slogans() {
+  // Three rounds per copy so one copy is wider than the screen; two copies loop seamlessly.
+  const round = Array.from({ length: 3 }, (_, r) =>
+    s.slogans.map((line) => (
+      <Fragment key={`${r}-${line}`}>
+        <span>{line}</span>
+        <span className="text-base">✳</span>
+      </Fragment>
+    )),
+  );
+  const text = "font-display text-fg text-xs font-bold tracking-[0.14em] uppercase";
   return (
-    <div aria-hidden="true" className="bg-yellow py-3.5">
-      <p className="font-display text-fg flex flex-wrap items-center justify-center gap-x-6 gap-y-1 px-4 text-xs font-bold tracking-[0.14em] uppercase">
+    <div aria-hidden="true" className="bg-yellow overflow-hidden py-3.5">
+      {/* Moving band; with reduced motion the still version below shows instead. */}
+      <div className={cn(text, "motion-safe:animate-slogans hidden w-max motion-safe:flex")}>
+        <p className="flex shrink-0 items-center gap-6 pr-6">{round}</p>
+        <p className="flex shrink-0 items-center gap-6 pr-6">{round}</p>
+      </div>
+      <p
+        className={cn(
+          text,
+          "flex flex-wrap items-center justify-center gap-x-6 gap-y-1 px-4 motion-safe:hidden",
+        )}
+      >
         {s.slogans.map((line, i) => (
           <Fragment key={line}>
             {i > 0 && <span className="hidden text-base sm:inline">✳</span>}
@@ -281,7 +271,7 @@ async function Canvases() {
           )}
         >
           {garments.map((g, i) => (
-            <li key={g.slug} className="group relative flex flex-col">
+            <li key={g.slug} data-reveal style={revealDelay(i, 3)} className="group relative flex flex-col">
               <div
                 className={cn(
                   "relative flex aspect-[4/3.4] items-center justify-center",
@@ -325,7 +315,12 @@ function Steps() {
         <SectionHead kicker={s.stepsKicker} id="steps-heading" title={s.stepsTitle} body={s.stepsBody} />
         <ol className="bg-border border-border mt-12 grid gap-px border sm:grid-cols-3">
           {s.steps.map((step, i) => (
-            <li key={step.title} className="bg-surface flex flex-col gap-4 p-7 sm:p-9">
+            <li
+              key={step.title}
+              data-reveal
+              style={revealDelay(i, 3)}
+              className="bg-surface flex flex-col gap-4 p-7 sm:p-9"
+            >
               <span
                 aria-hidden="true"
                 className="font-display text-red text-5xl font-bold tracking-[-0.06em]"
@@ -359,7 +354,7 @@ async function ThemeStrip() {
     <section aria-labelledby="themes-heading" className="py-20 sm:py-24">
       <Container>
         <SectionHead kicker={s.themesKicker} id="themes-heading" title={s.themes} body={s.themesBody} />
-        <ul className="mt-10 flex flex-wrap gap-3">
+        <ul data-reveal className="mt-10 flex flex-wrap gap-3">
           {themes.map((th) => (
             <li key={th.slug}>
               <Link
@@ -400,7 +395,7 @@ function Manifesto({ photos = [] }: { photos?: ProductCardData[] }) {
   return (
     <section aria-labelledby="studio-heading" className="on-dark bg-primary text-primary-fg py-20 sm:py-28">
       <Container className="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-        <div>
+        <div data-reveal>
           <p className="kicker text-yellow">{s.studioKicker}</p>
           <h2
             id="studio-heading"
@@ -416,8 +411,13 @@ function Manifesto({ photos = [] }: { photos?: ProductCardData[] }) {
         {photos.length === 4 ? (
           <div className="relative">
             <ul className="grid grid-cols-2 gap-2 sm:gap-3">
-              {photos.map((c) => (
-                <li key={c.href} className="bg-primary-hover aspect-square overflow-hidden">
+              {photos.map((c, i) => (
+                <li
+                  key={c.href}
+                  data-reveal
+                  style={revealDelay(i, 2)}
+                  className="bg-primary-hover aspect-square overflow-hidden"
+                >
                   <CatalogueImg image={c.image!} sizes="(min-width: 1024px) 26vw, 50vw" />
                 </li>
               ))}
@@ -459,7 +459,12 @@ function Audiences() {
         />
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {s.audiences.map((a, i) => (
-            <li key={a.title} className={cn("flex min-h-64 flex-col p-6 sm:p-7", audienceTints[i])}>
+            <li
+              key={a.title}
+              data-reveal
+              style={revealDelay(i)}
+              className={cn("flex min-h-64 flex-col p-6 sm:p-7", audienceTints[i])}
+            >
               <p className="kicker text-fg text-[0.625rem]">
                 {String(i + 1).padStart(2, "0")} / {a.tag}
               </p>
@@ -481,7 +486,7 @@ function Closing() {
       aria-labelledby="closing-heading"
       className="bg-red text-primary-fg py-20 text-center sm:py-28"
     >
-      <Container className="flex flex-col items-center">
+      <Container data-reveal className="flex flex-col items-center">
         <p className="kicker text-primary-fg">{s.closingKicker}</p>
         <h2
           id="closing-heading"

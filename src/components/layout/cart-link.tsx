@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { t } from "@/content/strings";
 import { cartItemCount } from "@/lib/cart/session";
+import { CartBadge } from "./cart-badge";
 
 export function CartLink({ count }: { count: number }) {
   return (
@@ -20,14 +21,7 @@ export function CartLink({ count }: { count: number }) {
         <path d="M6 7h12l-1 13H7L6 7z" strokeLinejoin="round" />
         <path d="M9 7a3 3 0 016 0" />
       </svg>
-      {count > 0 && (
-        <span
-          aria-hidden="true"
-          className="bg-primary text-primary-fg absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center px-1 text-xs font-bold"
-        >
-          {count > 99 ? "99+" : count}
-        </span>
-      )}
+      <CartBadge count={count} />
     </Link>
   );
 }

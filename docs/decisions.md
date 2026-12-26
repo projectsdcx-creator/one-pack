@@ -332,3 +332,8 @@ Replaces Hostinger KVM 1, at Pikfusion's request.
 
 **Decision:** Designs have a `featured` flag (admin → Designs → a design → "Featured on the home page"; list filter "Featured on the home page"). The home page's hero, photo strip and studio-section mosaic take featured designs first (the hero prefers featured T-shirts), then fill up with a mix where garments take turns and near-duplicate titles ("Wales (1)/(2)") are skipped.
 **Why:** The automatic pick put designs like "OG Original Gangster (3)" in the hero. OnePac should choose what the shop leads with; without a choice the page still looks varied.
+
+## 2026-12-26: Motion, after the client demo
+
+**Decision:** The shop moves like OnePac's demo (whose code they handed over): blocks fade in on scroll; the home hero's pinned prints change every 3 s and follow the mouse slightly; the yellow slogan band scrolls; buttons lift and photos zoom on hover; the cart badge bumps when an item is added; the shop page opens with one auto-changing card per garment above the grid (a card changes about every 6 s, pauses on hover/focus/off-screen, pins when a colour is chosen). Everything is still for visitors who ask for reduced motion, and nothing above the fold ever starts hidden.
+**Why:** OnePac wants the store to feel lively, like the demo. Built on our own catalogue (licensed designs stay hidden, photos come from R2, colour photos match), not the demo's hot-linked WooCommerce images.

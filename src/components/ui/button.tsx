@@ -8,7 +8,9 @@ export type ButtonSize = "sm" | "md" | "lg";
 // Brand buttons: square, small bold uppercase DM Sans, a trailing ↗ (decorative).
 const base =
   "inline-flex items-center justify-center gap-2 rounded-control font-sans font-bold uppercase tracking-[0.08em] " +
-  "transition-colors disabled:pointer-events-none disabled:opacity-50 " +
+  // A small lift on hover (not with reduced motion).
+  "transition-[color,background-color,transform] duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 " +
+  "disabled:pointer-events-none disabled:opacity-50 " +
   "aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {

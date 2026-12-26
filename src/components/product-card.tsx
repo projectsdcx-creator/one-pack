@@ -41,7 +41,7 @@ export function ProductCard({
             image={image}
             priority={priority}
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-            className="transition-transform duration-300 group-hover:scale-[1.03]"
+            className="transition-transform duration-500 motion-safe:group-hover:scale-[1.05]"
           />
         ) : (
           <div className="text-fg-muted flex h-full items-center justify-center p-4 text-center text-sm">

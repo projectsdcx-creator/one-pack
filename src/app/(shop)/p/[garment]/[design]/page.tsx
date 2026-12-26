@@ -32,18 +32,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function ProductPage({ params }: Props) {
+export default function ProductPage({ params, searchParams }: Props) {
   return (
     <Container className="py-10">
       <Suspense fallback={<ProductSkeleton />}>
-        <Product params={params} />
+        <Product params={params} searchParams={searchParams} />
       </Suspense>
     </Container>
   );
 }
 
-async function Product({ params }: Pick<Props, "params">) {
+async function Product({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const { garment, design } = await params;
+  // ?colour=YELLOW (from the shop's changing cards) opens the page on that colour.
+  const wanted = (await searchParams).colour;
+  const initialColour = typeof wanted === "string" ? wanted.toUpperCase() : undefined;
   const [listing, shippingFrom] = await Promise.all([getListing(garment, design), getShippingFrom()]);
   if (!listing) notFound();
 
@@ -67,6 +70,7 @@ async function Product({ params }: Pick<Props, "params">) {
           variants={listing.variants}
           price={listing.price}
           images={listing.images}
+          initialColour={initialColour}
         />
       </div>
 

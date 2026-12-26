@@ -19,15 +19,29 @@ export interface ProductViewProps {
   variants: { id: string; colourCode: string; sizeCode: string; priceRappen: number }[];
   price: { fromRappen: number; varies: boolean };
   images: (CatalogueImage & { colourCode: string | null })[];
+  /** Colour code to start on (from ?colour=). */
+  initialColour?: string;
 }
 
 /** Gallery + colour/size choice. The image follows the chosen colour when a photo for it exists. */
-export function ProductView({ listingId, title, colours, sizes, variants, price, images }: ProductViewProps) {
+export function ProductView({
+  listingId,
+  title,
+  colours,
+  sizes,
+  variants,
+  price,
+  images,
+  initialColour,
+}: ProductViewProps) {
   const [cartState, addToCart, adding] = useActionState<CartActionState, FormData>(addListingToCart, {
     ok: false,
   });
   const quantityId = useId();
-  const [colour, setColour] = useState(colours[0]?.code ?? "");
+  // An unknown ?colour= falls back to the first colour.
+  const [colour, setColour] = useState(
+    colours.find((c) => c.code === initialColour)?.code ?? colours[0]?.code ?? "",
+  );
   const [size, setSize] = useState<string | null>(null);
   const [manualImage, setManualImage] = useState<number | null>(null);
   const sizeName = useId();
