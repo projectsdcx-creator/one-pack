@@ -5,7 +5,7 @@ import { t } from "@/content/strings";
 import type { StudioConfig } from "@/lib/studio/config";
 import type { StudioFont } from "./studio-app";
 
-// Fabric.js (and later three.js) only run in the browser and are heavy: load them on /studio only.
+// Fabric.js only runs in the browser and is heavy: load it on /studio only.
 const StudioApp = dynamic(() => import("./studio-app").then((m) => m.StudioApp), {
   ssr: false,
   loading: () => (

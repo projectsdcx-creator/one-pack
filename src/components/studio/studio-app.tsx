@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { addCustomisationToCart } from "@/lib/cart/actions";
@@ -13,34 +12,14 @@ import { t } from "@/content/strings";
 import { contrastRatio, mostReadable } from "@/lib/color";
 import { cn } from "@/lib/cn";
 import { formatChf } from "@/lib/money";
-import { canvasSize, layerDpiRating, pxToCm, PRESETS_BY_SIDE, SIDES, type Side } from "@/lib/studio/geometry";
+import { layerDpiRating, pxToCm, PRESETS_BY_SIDE, SIDES, type Side } from "@/lib/studio/geometry";
 import type { StudioConfig } from "@/lib/studio/config";
-import { Mockup } from "./mockup";
-import type { CaptureSide } from "./shirt-3d";
 import { MiniPreview } from "./mini-preview";
-import { useInView } from "./use-in-view";
-import { hasWebGL } from "./webgl";
-
-/** Same square as the 3D preview, so nothing below it moves when the preview arrives. */
-function Preview3dPlaceholder() {
-  return (
-    <p
-      className="rounded-card bg-surface text-fg-muted flex aspect-square w-full items-center justify-center"
-      role="status"
-    >
-      {t.studio.preview3dLoading}
-    </p>
-  );
-}
-
+import { mockupPng } from "./shirt-art";
+import { ShirtStage } from "./shirt-stage";
 import { errorMessage, uploadFile } from "./upload-client";
 import { useFabricStudio, type LayerInfo } from "./use-fabric-studio";
-
-// three.js is large: fetched only once the studio knows the browser can show it.
-const Shirt3D = dynamic(() => import("./shirt-3d").then((m) => m.Shirt3D), {
-  ssr: false,
-  loading: () => <Preview3dPlaceholder />,
-});
+import { useInView } from "./use-in-view";
 
 export interface StudioFont {
   id: string;
@@ -96,31 +75,10 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
   const usedSides = SIDES.filter((s) => studio.layers[s].length > 0);
   const total = config.price.fromRappen + (usedSides.length > 1 ? config.secondSideSurchargeRappen : 0);
 
-  // 3D preview when the browser has WebGL; the 2D mock-up otherwise.
-  // (This component only renders in the browser: the loader turns off server rendering.)
-  const [webgl] = useState(hasWebGL);
-  const capture = useRef<CaptureSide | null>(null);
+  const aspectOf = (s: Side) => config.areas[s].widthMm / config.areas[s].heightMm;
   // Phones: a live thumbnail of the design while the editor is scrolled away.
   const editorArea = useRef<HTMLDivElement>(null);
   const editorOnScreen = useInView(editorArea);
-  // three.js is about 1 MB: load it when the preview comes near the screen (on phones it is
-  // below the editor), or when a design is added to the cart, for the 3D cart pictures.
-  const previewBox = useRef<HTMLDivElement>(null);
-  const previewNear = useInView(previewBox, "400px", true);
-  const [want3d, setWant3d] = useState(false);
-  const show3d = webgl && (previewNear || want3d);
-
-  // 2D mock-up snapshots (only without WebGL), refreshed shortly after edits.
-  const [previews, setPreviews] = useState<Record<Side, string | null>>({ FRONT: null, BACK: null });
-  const { snapshot, renderTick } = studio;
-  useEffect(() => {
-    if (webgl) return;
-    const id = window.setTimeout(
-      () => setPreviews({ FRONT: snapshot("FRONT", 0.4), BACK: snapshot("BACK", 0.4) }),
-      150,
-    );
-    return () => window.clearTimeout(id);
-  }, [renderTick, snapshot, webgl]);
 
   const onFile = async (file: File | undefined) => {
     setUploadError(null);
@@ -170,18 +128,16 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
     if (saveBlocker || !size) return;
     setSave({ state: "saving" });
     const design = studio.exportDesign(colourCode, config.garment.code, acceptBlurry);
-    if (webgl && !capture.current) {
-      setWant3d(true);
-      // Wait for the preview (and the model) to be ready; give up after a few seconds.
-      for (let waited = 0; !capture.current && waited < 6000; waited += 100) {
-        await new Promise((r) => setTimeout(r, 100));
-      }
-    }
-    // The shirt as seen in 3D when there is a 3D preview; the flat print area otherwise.
-    const snapshots = Object.fromEntries(
-      usedSides.map((s) => [s, capture.current?.(s) ?? studio.snapshot(s, 1)]),
-    );
     try {
+      // Cart pictures: each used side as the whole shirt in its colour, with the print on it.
+      const snapshots = Object.fromEntries(
+        await Promise.all(
+          usedSides.map(async (s) => [
+            s,
+            await mockupPng(s, garmentHex, studio.renderSide(s, 0.5), aspectOf(s)),
+          ]),
+        ),
+      );
       const res = await fetch("/api/customisations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -230,7 +186,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      {/* ── Editor and preview ── */}
+      {/* ── Editor on the shirt ── */}
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div
@@ -270,86 +226,48 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
         <p id={editorHelpId} className="text-fg-muted text-sm">
           {t.studio.editorHelp}
         </p>
-        {/* Large screens: editor and 3D preview side by side, so every change is visible at once. */}
-        <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
-          <div ref={editorArea} className="flex min-w-0 flex-col gap-6">
-            {SIDES.map((s) => {
-              const { width, height } = canvasSize(config.areas[s]);
-              return (
+        {/* The editor sits on a flat shirt in the chosen colour, as on dinschrift.ch. */}
+        <div ref={editorArea} className="mx-auto w-full max-w-xl">
+          {SIDES.map((s) => (
+            <div
+              key={s}
+              role="tabpanel"
+              hidden={studio.side !== s}
+              aria-label={t.studio.editorLabel(t.studio.sides[s])}
+            >
+              <ShirtStage side={s} garmentHex={garmentHex} aspect={aspectOf(s)}>
                 <div
-                  key={s}
-                  role="tabpanel"
-                  hidden={studio.side !== s}
+                  // "application": the arrow keys move the selected layer instead of scrolling the page.
+                  role="application"
+                  aria-roledescription="design editor"
+                  tabIndex={0}
+                  onKeyDown={onEditorKey}
+                  aria-describedby={editorHelpId}
                   aria-label={t.studio.editorLabel(t.studio.sides[s])}
-                  className="mx-auto w-full max-w-lg"
+                  className="size-full"
                 >
-                  <div
-                    // "application": the arrow keys move the selected layer instead of scrolling the page.
-                    role="application"
-                    aria-roledescription="design editor"
-                    tabIndex={0}
-                    onKeyDown={onEditorKey}
-                    aria-describedby={editorHelpId}
-                    aria-label={t.studio.editorLabel(t.studio.sides[s])}
-                    className="rounded-card outline-border-strong relative w-full outline-2 outline-offset-4 outline-dashed"
-                    style={{ aspectRatio: `${width} / ${height}`, backgroundColor: garmentHex }}
-                  >
-                    <canvas ref={studio.bindCanvas(s)} data-side={s} />
-                  </div>
+                  <canvas ref={studio.bindCanvas(s)} data-side={s} />
                 </div>
-              );
-            })}
-          </div>
-          {!editorOnScreen && studio.layers[studio.side].length > 0 && (
-            <MiniPreview
-              side={studio.side}
-              sideName={t.studio.sides[studio.side]}
-              renderSide={studio.renderSide}
-              renderTick={studio.renderTick}
-              garmentHex={garmentHex}
-              aspect={config.areas[studio.side].widthMm / config.areas[studio.side].heightMm}
-              onOpen={() =>
-                editorArea.current?.scrollIntoView({
-                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-                  block: "center",
-                })
-              }
-            />
-          )}
-
-          <section aria-labelledby="preview-heading" className="min-w-0 xl:sticky xl:top-6">
-            <h2 id="preview-heading" className="text-xl">
-              {t.studio.preview}
-            </h2>
-            {webgl ? (
-              <div className="mt-3" ref={previewBox}>
-                {show3d ? (
-                  <Shirt3D
-                    modelUrl={config.garment.modelUrl}
-                    colour={garmentHex}
-                    renderSide={studio.renderSide}
-                    renderTick={studio.renderTick}
-                    captureRef={capture}
-                  />
-                ) : (
-                  <Preview3dPlaceholder />
-                )}
-              </div>
-            ) : (
-              <div className="mt-3 grid grid-cols-2 gap-4">
-                {SIDES.map((s) => (
-                  <Mockup
-                    key={s}
-                    side={s}
-                    garmentHex={garmentHex}
-                    printSrc={previews[s]}
-                    label={t.studio.previewSide(t.studio.sides[s])}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
+              </ShirtStage>
+            </div>
+          ))}
         </div>
+        {!editorOnScreen && studio.layers[studio.side].length > 0 && (
+          <MiniPreview
+            side={studio.side}
+            sideName={t.studio.sides[studio.side]}
+            renderSide={studio.renderSide}
+            renderTick={studio.renderTick}
+            garmentHex={garmentHex}
+            aspect={aspectOf(studio.side)}
+            onOpen={() =>
+              editorArea.current?.scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                block: "center",
+              })
+            }
+          />
+        )}
       </div>
 
       {/* ── Tools ── */}

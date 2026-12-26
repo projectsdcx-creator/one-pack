@@ -83,7 +83,7 @@ export interface FabricStudio {
   selected: LayerInfo | null;
   select: (layerId: string | null) => void;
   addText: () => void;
-  /** A fresh render of the side's design, without selection handles (the 3D preview's texture). */
+  /** A fresh render of the side's design, without selection handles (cart pictures, phone thumbnail). */
   renderSide: (side: Side, multiplier?: number) => HTMLCanvasElement | null;
   addImage: (
     src: string,

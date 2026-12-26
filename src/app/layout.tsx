@@ -17,7 +17,7 @@ const serif = DM_Serif_Display({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: { default: `${t.brand.name} · ${t.brand.tagline}`, template: `%s · ${t.brand.name}` },
-  description: "Print-on-demand clothing from Zürich. Design your own T-shirt in 3D.",
+  description: "Print-on-demand clothing from Zürich. Design your own T-shirt online.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
