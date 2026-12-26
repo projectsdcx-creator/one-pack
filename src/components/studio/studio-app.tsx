@@ -217,9 +217,9 @@ export function StudioApp({
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      {/* ── Editor on the shirt ── */}
-      <div className="flex flex-col gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      {/* ── Editor on the garment ── */}
+      <div className="flex min-w-0 flex-col gap-6">
         {products.length > 1 && (
           <ProductPicker
             products={products}
@@ -823,7 +823,8 @@ function ProductPicker({
   onPick: (code: string) => void;
 }) {
   return (
-    <fieldset>
+    // min-w-0: a fieldset is as wide as its content by default; the row scrolls instead.
+    <fieldset className="min-w-0">
       <legend className="mb-2 text-sm font-semibold">{t.studio.product}</legend>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible">
         {products.map((p) => {
