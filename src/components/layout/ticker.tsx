@@ -8,7 +8,7 @@ const COPIES = 4; // the track moves by half its width: two identical halves, wi
 
 /**
  * The moving line at the top of every shop page (dark green, like the demo's strip). It pauses on
- * hover, on keyboard focus and with its Pause button. Screen readers get the lines once (the
+ * hover, on keyboard focus (the strip is a focusable region) and with its Pause button. Screen readers get the lines once (the
  * first copy); the other copies are hidden and inert. With reduced motion it stands still and
  * scrolls sideways instead.
  */
@@ -17,7 +17,13 @@ export function Ticker() {
   const items = t.ticker.items;
   return (
     <div className="on-dark bg-primary text-bg group/ticker relative flex h-8 items-center">
-      <div className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_3%,#000_97%,transparent)] motion-reduce:overflow-x-auto">
+      <div
+        role="region"
+        aria-label={t.ticker.label}
+        // Focusable: keyboard users can scroll it when it stands still, and focus pauses it.
+        tabIndex={0}
+        className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_3%,#000_97%,transparent)] -outline-offset-2 motion-reduce:overflow-x-auto"
+      >
         <div
           className={cn(
             "motion-safe:animate-ticker flex w-max group-focus-within/ticker:[animation-play-state:paused] group-hover/ticker:[animation-play-state:paused]",
@@ -27,7 +33,6 @@ export function Ticker() {
           {Array.from({ length: COPIES }, (_, copy) => (
             <ul
               key={copy}
-              aria-label={copy === 0 ? t.ticker.label : undefined}
               aria-hidden={copy > 0 || undefined}
               inert={copy > 0 || undefined}
               className={cn("flex shrink-0 items-center", copy > 0 && "motion-reduce:hidden")}
