@@ -41,7 +41,11 @@ function preload(base: string): Promise<void> {
 export function ShopShowcase({ data }: { data: ShowcaseData }) {
   const { garments, colours } = data;
   const [cards, setCards] = useState<CardState[]>(() =>
-    garments.map((g) => ({ item: 0, colour: g.items[0].photos[0].colourCode, prev: null, pinned: false })),
+    // Card i starts on design i, so the six cards don't all open on the same design.
+    garments.map((g, i) => {
+      const item = i % g.items.length;
+      return { item, colour: g.items[item].photos[0].colourCode, prev: null, pinned: false };
+    }),
   );
   const motionOk = useMotionOk();
   const [paused, setPaused] = useState(false);
