@@ -94,7 +94,7 @@ export function ShirtStage({
             <g key={`x${n}`}>
               <line x1={x} x2={x} y1={v.y + BAND} y2={v.y + BAND - tick(n)} stroke={TICK} strokeWidth=".6" />
               {n % 10 === 0 && (
-                <text x={x + 1.5} y={v.y + 5.5} fontSize="5.5" fill={TICK} fillOpacity=".85">
+                <text x={x + 1.5} y={v.y + 6.5} fontSize="6.5" fill={TICK} fillOpacity=".85">
                   {n}
                 </text>
               )}
@@ -107,7 +107,7 @@ export function ShirtStage({
             <g key={`y${n}`}>
               <line x1={v.x + BAND} x2={v.x + BAND - tick(n)} y1={y} y2={y} stroke={TICK} strokeWidth=".6" />
               {n % 10 === 0 && (
-                <text x={v.x + 1.5} y={y - 1.5} fontSize="5.5" fill={TICK} fillOpacity=".85">
+                <text x={v.x + 1.5} y={y - 1.5} fontSize="6.5" fill={TICK} fillOpacity=".85">
                   {n}
                 </text>
               )}

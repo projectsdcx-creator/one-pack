@@ -260,7 +260,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
           <div
             ref={editorArea}
             // The whole shirt fits the screen height on laptops (the stage is 350 : 438).
-            className="mx-auto w-full max-w-[min(36rem,calc((100svh-6rem)*0.8))] min-w-0 flex-1"
+            className="w-full max-w-[min(36rem,calc((100svh-6rem)*0.8))] min-w-0"
           >
             {SIDES.map((s) => (
               <div
