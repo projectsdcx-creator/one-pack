@@ -227,7 +227,11 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
           {t.studio.editorHelp}
         </p>
         {/* The editor sits on a flat shirt in the chosen colour, as on dinschrift.ch. */}
-        <div ref={editorArea} className="mx-auto w-full max-w-xl">
+        <div
+          ref={editorArea}
+          // The whole shirt fits the screen height on laptops (the stage is 5 : 6).
+          className="mx-auto w-full max-w-[min(36rem,calc((100svh-6rem)*5/6))]"
+        >
           {SIDES.map((s) => (
             <div
               key={s}
