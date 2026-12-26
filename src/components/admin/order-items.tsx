@@ -3,6 +3,7 @@ import { t } from "@/content/strings";
 import type { ItemView } from "@/lib/admin/order-view";
 import { retryPrintFileAction } from "@/lib/admin/order-actions";
 import { formatChf } from "@/lib/money";
+import { sizeLabel } from "@/lib/sizes";
 
 const sideName = (s: "FRONT" | "BACK" | null) =>
   s === "BACK" ? t.admin.orders.backSide : s === "FRONT" ? t.admin.orders.front : "";
@@ -33,7 +34,7 @@ export function OrderItemRow({ item, sheet = false }: { item: ItemView; sheet?: 
         </p>
         <p className={sheet ? "text-lg" : ""}>
           <strong>{item.quantity} ×</strong> {item.garmentName} · {item.colourName} ·{" "}
-          <strong>{item.sizeCode}</strong>
+          <strong>{sizeLabel(item.sizeCode)}</strong>
         </p>
         <p className="text-fg-muted text-xs">
           {copy.sku} {item.sku}

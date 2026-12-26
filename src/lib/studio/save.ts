@@ -51,6 +51,7 @@ export async function saveCustomisation(
     where: { code: design.garmentCode, studioEnabled: true, active: true },
     select: {
       id: true,
+      printAreas: { select: { side: true } },
       variants: {
         where: { active: true, colour: { code: design.colourCode, active: true } },
         select: { colourId: true },
@@ -63,6 +64,11 @@ export async function saveCustomisation(
   if (!colourId) throw new StudioInputError("BAD_COLOUR", "This colour isn't available");
 
   const sides = (["FRONT", "BACK"] as const).filter((s) => design.sides[s]);
+  // Only sides the garment can be printed on (a cap has no back; print jobs need the area).
+  const printable = new Set(garment.printAreas.map((a) => a.side));
+  if (sides.some((s) => !printable.has(s))) {
+    throw new StudioInputError("BAD_SIDE", "This product can't be printed on that side");
+  }
   const refs = sides.map((s) => referencedIds(design.sides[s]!.fabricJson));
   const uploadIds = [...new Set(refs.flatMap((r) => r.uploadIds))];
   const designIds = [...new Set(refs.flatMap((r) => r.designIds))];

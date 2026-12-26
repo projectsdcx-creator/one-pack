@@ -5,57 +5,40 @@ import { visibleDesign, visibleListing } from "@/lib/catalogue/queries";
 import { db } from "@/lib/db";
 import { priceRange } from "@/lib/pricing";
 import { getSetting } from "@/lib/settings-db";
-import type { PrintArea, Side } from "./geometry";
+import type { Side } from "./geometry";
+import type { StudioCatalogue, StudioProduct } from "./products";
 
-export interface StudioConfig {
-  garment: { code: string; name: string; modelUrl: string | null };
-  areas: Record<Side, PrintArea>;
-  colours: { code: string; name: string; hex: string }[];
-  sizes: string[];
-  price: { fromRappen: number; varies: boolean };
-  secondSideSurchargeRappen: number;
-  /**
-   * Ready-made designs: only those with print-ready artwork. Imported designs have only
-   * product photos (a whole garment), which must never be placed on a shirt.
-   * `imageUrl` is the artwork that goes on the canvas; `thumbUrl` is for the picker.
-   */
-  readyDesigns: { id: string; title: string; imageUrl: string; thumbUrl: string }[];
-}
+export type { StudioCatalogue, StudioConfig, StudioProduct } from "./products";
 
 /**
- * Everything the studio needs, for the first studio-enabled garment (v1: the T-shirt).
- * Garment-agnostic: enabling another garment with print areas makes it work here.
+ * Every studio-enabled garment with at least one print area, colour and size. Garment-agnostic:
+ * enabling another garment with print areas (admin or seed) puts it in the studio.
  */
-export async function getStudioConfig(): Promise<StudioConfig | null> {
+export async function getStudioConfig(): Promise<StudioCatalogue | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag(CATALOGUE_TAG);
 
-  const garment = await db.garment.findFirst({
-    where: { studioEnabled: true, active: true },
-    orderBy: { sortOrder: "asc" },
-    select: {
-      code: true,
-      name: true,
-      modelUrl: true,
-      basePriceRappen: true,
-      printAreas: { select: { side: true, widthMm: true, heightMm: true } },
-      variants: {
-        where: { active: true, colour: { active: true } },
-        select: {
-          priceDeltaRappen: true,
-          colour: { select: { code: true, name: true, hex: true, sortOrder: true } },
-          size: { select: { code: true, sortOrder: true, active: true } },
+  const [garments, surcharge, designs] = await Promise.all([
+    db.garment.findMany({
+      where: { studioEnabled: true, active: true },
+      orderBy: { sortOrder: "asc" },
+      select: {
+        code: true,
+        slug: true,
+        name: true,
+        basePriceRappen: true,
+        printAreas: { select: { side: true, widthMm: true, heightMm: true } },
+        variants: {
+          where: { active: true, colour: { active: true } },
+          select: {
+            priceDeltaRappen: true,
+            colour: { select: { code: true, name: true, hex: true, sortOrder: true } },
+            size: { select: { code: true, sortOrder: true, active: true } },
+          },
         },
       },
-    },
-  });
-  if (!garment) return null;
-  const front = garment.printAreas.find((a) => a.side === "FRONT");
-  const back = garment.printAreas.find((a) => a.side === "BACK") ?? front;
-  if (!front || !back) return null;
-
-  const [surcharge, designs] = await Promise.all([
+    }),
     getSetting("pricing.secondSideSurchargeRappen"),
     db.design.findMany({
       where: { ...visibleDesign, artworkUrl: { not: null }, listings: { some: visibleListing } },
@@ -65,28 +48,43 @@ export async function getStudioConfig(): Promise<StudioConfig | null> {
     }),
   ]);
 
-  const colours = [...new Map(garment.variants.map((v) => [v.colour.code, v.colour])).values()]
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map(({ code, name, hex }) => ({ code, name, hex }));
-
-  const sizes = [
-    ...new Map(garment.variants.filter((v) => v.size.active).map((v) => [v.size.code, v.size])).values(),
-  ]
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((s) => s.code);
+  const products: StudioProduct[] = [];
+  for (const garment of garments) {
+    const area = (side: Side) => garment.printAreas.find((a) => a.side === side);
+    const sides = (["FRONT", "BACK"] as const).filter((s) => area(s));
+    if (sides.length === 0) continue;
+    const front = area("FRONT") ?? area("BACK")!;
+    const back = area("BACK") ?? front;
+    const colours = [...new Map(garment.variants.map((v) => [v.colour.code, v.colour])).values()]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(({ code, name, hex }) => ({ code, name, hex }));
+    const sizes = [
+      ...new Map(garment.variants.filter((v) => v.size.active).map((v) => [v.size.code, v.size])).values(),
+    ]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((s) => s.code);
+    if (colours.length === 0 || sizes.length === 0) continue;
+    products.push({
+      code: garment.code,
+      slug: garment.slug,
+      name: garment.name,
+      sides,
+      areas: {
+        FRONT: { widthMm: front.widthMm, heightMm: front.heightMm },
+        BACK: { widthMm: back.widthMm, heightMm: back.heightMm },
+      },
+      colours,
+      sizes,
+      price: priceRange(
+        garment.basePriceRappen,
+        garment.variants.map((v) => v.priceDeltaRappen),
+      ),
+    });
+  }
+  if (products.length === 0) return null;
 
   return {
-    garment: { code: garment.code, name: garment.name, modelUrl: garment.modelUrl },
-    sizes,
-    areas: {
-      FRONT: { widthMm: front.widthMm, heightMm: front.heightMm },
-      BACK: { widthMm: back.widthMm, heightMm: back.heightMm },
-    },
-    colours,
-    price: priceRange(
-      garment.basePriceRappen,
-      garment.variants.map((v) => v.priceDeltaRappen),
-    ),
+    products,
     secondSideSurchargeRappen: surcharge,
     readyDesigns: designs.map((d) => ({
       id: d.id,

@@ -12,10 +12,11 @@ import { t } from "@/content/strings";
 import { contrastRatio, mostReadable } from "@/lib/color";
 import { cn } from "@/lib/cn";
 import { formatChf } from "@/lib/money";
-import { layerDpiRating, pxToCm, PRESETS_BY_SIDE, SIDES, type Side } from "@/lib/studio/geometry";
-import type { StudioConfig } from "@/lib/studio/config";
+import { layerDpiRating, pxToCm, PRESETS_BY_SIDE, type PresetId, type Side } from "@/lib/studio/geometry";
+import type { StudioConfig, StudioProduct } from "@/lib/studio/products";
+import { sizeLabel } from "@/lib/sizes";
 import { MiniPreview } from "./mini-preview";
-import { mockupPng } from "./shirt-art";
+import { garmentArt, garmentSvg, mockupPng } from "./shirt-art";
 import { ShirtStage } from "./shirt-stage";
 import { errorMessage, uploadFile } from "./upload-client";
 import { useFabricStudio, type LayerInfo } from "./use-fabric-studio";
@@ -48,11 +49,41 @@ async function measure(file: File, url: string): Promise<number | null> {
   return img.naturalWidth;
 }
 
-export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: StudioFont[] }) {
-  const [colourCode, setColourCode] = useState(config.colours[0]?.code ?? "");
+/** Products to choose from in the picker. */
+export type ProductChoice = Pick<StudioProduct, "code" | "name" | "colours" | "sides">;
+
+export function StudioApp({
+  config,
+  fonts,
+  products,
+  initialColour,
+  onProductChange,
+}: {
+  config: StudioConfig;
+  fonts: StudioFont[];
+  products: ProductChoice[];
+  initialColour?: string;
+  onProductChange: (code: string, colourCode: string) => void;
+}) {
+  const art = garmentArt(config.garment.code);
+  const SIDES = config.sides;
+  const [colourCode, setColourCode] = useState(
+    config.colours.some((c) => c.code === initialColour) ? initialColour! : (config.colours[0]?.code ?? ""),
+  );
   const colour = config.colours.find((c) => c.code === colourCode) ?? config.colours[0];
   const garmentHex = colour?.hex ?? "#ffffff";
-  const studio = useFabricStudio({ areas: config.areas, garmentHex, fonts });
+  const studio = useFabricStudio({ areas: config.areas, garmentHex, fonts, initialSide: SIDES[0] });
+  // Product picked while the design has layers: confirm before starting a new design.
+  const [pendingProduct, setPendingProduct] = useState<string | null>(null);
+  const hasLayers = SIDES.some((s) => studio.layers[s].length > 0);
+  const pickProduct = (code: string) => {
+    if (code === config.garment.code) return setPendingProduct(null);
+    if (hasLayers) return setPendingProduct(code);
+    onProductChange(code, colourCode);
+  };
+  // Caps and bags: only centred placement makes sense.
+  const presetsFor = (s: Side): PresetId[] =>
+    config.garment.code === "CAP" || config.garment.code === "BAG" ? ["centre"] : PRESETS_BY_SIDE[s];
   const [uploadError, setUploadError] = useState<string | null>(null);
   /** Upload state per image layer; absent = done (or not an upload). */
   const [uploads, setUploads] = useState<Record<string, "uploading" | "failed">>({});
@@ -107,7 +138,8 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
     }
   };
 
-  const [size, setSize] = useState<string | null>(null);
+  // One size only (a bag): chosen already.
+  const [size, setSize] = useState<string | null>(config.sizes.length === 1 ? config.sizes[0] : null);
   const router = useRouter();
   const pendingUploads = allLayers.filter((l) => uploads[l.layerId] === "uploading").length;
   const failedUploads = allLayers.filter((l) => uploads[l.layerId] === "failed").length;
@@ -134,7 +166,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
         await Promise.all(
           usedSides.map(async (s) => [
             s,
-            await mockupPng(s, garmentHex, studio.renderSide(s, 0.5), aspectOf(s)),
+            await mockupPng(art, s, garmentHex, studio.renderSide(s, 0.5), aspectOf(s)),
           ]),
         ),
       );
@@ -188,6 +220,33 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       {/* ── Editor on the shirt ── */}
       <div className="flex flex-col gap-6">
+        {products.length > 1 && (
+          <ProductPicker
+            products={products}
+            current={config.garment.code}
+            colourCode={colourCode}
+            onPick={pickProduct}
+          />
+        )}
+        {pendingProduct && (
+          <div
+            role="alert"
+            className="rounded-card border-primary bg-primary-soft flex flex-wrap items-center gap-3 border p-4"
+          >
+            <p className="min-w-0 flex-1">
+              <strong className="block">
+                {t.studio.switchTitle(products.find((p) => p.code === pendingProduct)?.name ?? "")}
+              </strong>
+              <span className="text-fg-muted text-sm">{t.studio.switchBody}</span>
+            </p>
+            <Button size="md" onClick={() => onProductChange(pendingProduct, colourCode)}>
+              {t.studio.switchConfirm}
+            </Button>
+            <Button size="md" variant="secondary" onClick={() => setPendingProduct(null)}>
+              {t.studio.switchCancel}
+            </Button>
+          </div>
+        )}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div
             role="tablist"
@@ -259,17 +318,25 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
           {/* The editor sits on a flat shirt in the chosen colour, as on dinschrift.ch. */}
           <div
             ref={editorArea}
-            // The whole shirt fits the screen height on laptops (the stage is 350 : 438).
-            className="w-full max-w-[min(36rem,calc((100svh-6rem)*0.8))] min-w-0"
+            // The whole garment fits the screen height on laptops.
+            className="w-full min-w-0"
+            style={{
+              maxWidth: `min(36rem, calc((100svh - 6rem) * ${(art.view.width / art.view.height).toFixed(3)}))`,
+            }}
           >
             {SIDES.map((s) => (
               <div
                 key={s}
                 role="tabpanel"
                 hidden={studio.side !== s}
-                aria-label={t.studio.editorLabel(t.studio.sides[s])}
+                aria-label={t.studio.editorLabel(
+                  t.studio.sides[s],
+                  config.areas[s].widthMm / 10,
+                  config.areas[s].heightMm / 10,
+                )}
               >
                 <ShirtStage
+                  art={art}
                   side={s}
                   garmentHex={garmentHex}
                   widthCm={config.areas[s].widthMm / 10}
@@ -282,7 +349,11 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
                     tabIndex={0}
                     onKeyDown={onEditorKey}
                     aria-describedby={editorHelpId}
-                    aria-label={t.studio.editorLabel(t.studio.sides[s])}
+                    aria-label={t.studio.editorLabel(
+                      t.studio.sides[s],
+                      config.areas[s].widthMm / 10,
+                      config.areas[s].heightMm / 10,
+                    )}
                     className="size-full"
                   >
                     <canvas ref={studio.bindCanvas(s)} data-side={s} />
@@ -355,7 +426,13 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
           uploads={uploads}
         />
 
-        <PropertiesPanel layer={studio.selected} studio={studio} fonts={fonts} garmentHex={garmentHex} />
+        <PropertiesPanel
+          layer={studio.selected}
+          studio={studio}
+          fonts={fonts}
+          garmentHex={garmentHex}
+          presets={studio.selected ? presetsFor(studio.selected.side) : []}
+        />
 
         <section aria-labelledby="price-heading" className="bg-surface-muted p-5">
           <h2 id="price-heading" className="text-xl">
@@ -408,7 +485,7 @@ export function StudioApp({ config, fonts }: { config: StudioConfig; fonts: Stud
                     className="peer sr-only"
                   />
                   <span className="rounded-control border-border-strong peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-fg peer-focus-visible:outline-focus flex h-11 min-w-12 items-center justify-center border-2 px-3 font-semibold peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2">
-                    {code}
+                    {sizeLabel(code)}
                   </span>
                 </label>
               ))}
@@ -539,11 +616,13 @@ function PropertiesPanel({
   studio,
   fonts,
   garmentHex,
+  presets,
 }: {
   layer: LayerInfo | null;
   studio: ReturnType<typeof useFabricStudio>;
   fonts: StudioFont[];
   garmentHex: string;
+  presets: PresetId[];
 }) {
   const ids = { width: useId(), angle: useId(), text: useId(), font: useId() };
   const lowContrast = useMemo(
@@ -597,7 +676,7 @@ function PropertiesPanel({
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">{t.studio.position}</legend>
             <div className="flex flex-wrap gap-2">
-              {PRESETS_BY_SIDE[layer.side].map((p) => (
+              {presets.map((p) => (
                 <Button key={p} size="sm" variant="secondary" onClick={() => studio.applyPreset(p)}>
                   {t.studio.presets[p]}
                 </Button>
@@ -725,5 +804,54 @@ function ToolTile({
       </span>
       {label}
     </button>
+  );
+}
+
+/**
+ * Choose what to design, like the demo's product list: each product drawn in the chosen colour
+ * (or its first colour when it doesn't come in that one). Native radios, so arrow keys work.
+ */
+function ProductPicker({
+  products,
+  current,
+  colourCode,
+  onPick,
+}: {
+  products: ProductChoice[];
+  current: string;
+  colourCode: string;
+  onPick: (code: string) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-semibold">{t.studio.product}</legend>
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible">
+        {products.map((p) => {
+          const hex = (p.colours.find((c) => c.code === colourCode) ?? p.colours[0])?.hex ?? "#ffffff";
+          const icon = garmentSvg(garmentArt(p.code), p.sides[0], hex, { id: `pick${p.code}` });
+          return (
+            <label key={p.code} className="relative shrink-0 cursor-pointer">
+              <input
+                type="radio"
+                name="studio-product"
+                value={p.code}
+                checked={p.code === current}
+                onChange={() => onPick(p.code)}
+                className="peer sr-only"
+              />
+              <span className="rounded-card border-border bg-surface text-primary peer-checked:border-primary peer-checked:bg-primary-soft peer-focus-visible:outline-focus hover:border-primary flex items-center gap-2 border py-1.5 pr-3 pl-1.5 text-sm font-semibold whitespace-nowrap transition-colors peer-checked:ring-1 peer-checked:ring-[var(--color-primary)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2">
+                <span
+                  aria-hidden="true"
+                  className="bg-surface-muted size-10 shrink-0 overflow-hidden rounded-[0.5rem] [&>svg]:size-full"
+                  // Our own drawing (see garmentSvg): only the checked colour varies.
+                  dangerouslySetInnerHTML={{ __html: icon }}
+                />
+                {p.name}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

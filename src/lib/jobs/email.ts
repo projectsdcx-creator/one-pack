@@ -12,6 +12,7 @@ import {
 import type { Mailer } from "@/lib/mail/mailer";
 import { formatChf } from "@/lib/money";
 import { parseSetting, settingDefaults, type SettingKey } from "@/lib/settings";
+import { sizeLabel } from "@/lib/sizes";
 
 export const STATUS_EMAILS = ["READY_FOR_PICKUP", "SHIPPED", "CANCELLED", "REFUNDED"] as const;
 
@@ -76,7 +77,7 @@ export async function handleEmailJob(
     ].filter((l): l is string => !!l),
     items: order.items.map((i) => ({
       title: i.designTitle ?? t.order.yourDesign,
-      detail: `${i.garmentName} · ${i.colourName} · ${i.sizeCode}`,
+      detail: `${i.garmentName} · ${i.colourName} · ${sizeLabel(i.sizeCode)}`,
       quantity: i.quantity,
       lineTotalRappen: i.lineTotalRappen,
     })),

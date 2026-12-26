@@ -14,6 +14,7 @@ import { deliveryCountries, MAX_QUANTITY, priceCart, type PricedCart } from "@/l
 import { currentCartId } from "@/lib/cart/session";
 import { db } from "@/lib/db";
 import { formatChf } from "@/lib/money";
+import { sizeLabel } from "@/lib/sizes";
 
 export const metadata: Metadata = { title: t.cart.title, robots: { index: false } };
 
@@ -84,7 +85,7 @@ function CartLine({ line }: { line: PricedCart["lines"][number] }) {
           )}
         </h2>
         <p className="text-fg-muted text-sm">
-          {line.garmentName} · {line.colourName} · {line.sizeCode}
+          {line.garmentName} · {line.colourName} · {sizeLabel(line.sizeCode)}
         </p>
         <p className="text-fg-muted text-sm">
           {t.cart.each(formatChf(line.unitPriceRappen + line.surchargeRappen))}

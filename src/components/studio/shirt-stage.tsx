@@ -3,7 +3,7 @@
 import { useId, type ReactNode } from "react";
 import { mostReadable } from "@/lib/color";
 import type { Side } from "@/lib/studio/geometry";
-import { PRINT_BOX, STAGE_VIEW, shirtSvg } from "./shirt-art";
+import { garmentSvg, type GarmentArt } from "./shirt-art";
 
 const pct = (n: number) => `${n * 100}%`;
 /** Ruler bands along the top and left edges, in drawing units. */
@@ -13,19 +13,21 @@ const BAND_FILL = "#0e3023";
 const TICK = "#f7f3e9";
 
 /**
- * The studio's workbench: a flat shirt in the chosen colour lying on a green cutting mat with a
+ * The studio's workbench: a flat garment in the chosen colour lying on a green cutting mat with a
  * centimetre grid, and rulers along the top and left edges that measure the print area (0 at its
  * top-left corner). The editor canvas (children) fills the dashed print area, so customers edit
  * right on the shirt, as on dinschrift.ch. Mat, rulers and shirt are decoration; the editor
  * carries the labels.
  */
 export function ShirtStage({
+  art,
   side,
   garmentHex,
   widthCm,
   heightCm,
   children,
 }: {
+  art: GarmentArt;
   side: Side;
   garmentHex: string;
   /** Size of the print area. */
@@ -34,9 +36,9 @@ export function ShirtStage({
   children: ReactNode;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const v = STAGE_VIEW;
+  const v = art.view;
   const viewBox = `${v.x} ${v.y} ${v.width} ${v.height}`;
-  const box = PRINT_BOX[side];
+  const box = art.printBox[side];
   const cm = box.width / widthCm; // drawing units per centimetre
   const height = heightCm * cm;
   const guide = mostReadable(garmentHex, ["#1e2921", "#ffffff"]) === "#1e2921" ? "#1e292173" : "#ffffffa6";
@@ -76,8 +78,8 @@ export function ShirtStage({
         aria-hidden="true"
         data-testid="studio-shirt"
         className="absolute inset-0 [&>svg]:size-full"
-        // Our own constant drawing; only the checked colour varies (see shirtSvg).
-        dangerouslySetInnerHTML={{ __html: shirtSvg(side, garmentHex, { id: `${id}s`, view: v }) }}
+        // Our own constant drawing; only the checked colour varies (see garmentSvg).
+        dangerouslySetInnerHTML={{ __html: garmentSvg(art, side, garmentHex, { id: `${id}s`, view: v }) }}
       />
       {/* Rulers: centimetres across and down the print area. */}
       <svg

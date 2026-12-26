@@ -7,6 +7,7 @@ import { Container } from "@/components/ui/container";
 import { t } from "@/content/strings";
 import { db } from "@/lib/db";
 import { formatChf } from "@/lib/money";
+import { sizeLabel } from "@/lib/sizes";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
 
@@ -64,7 +65,7 @@ async function Order({ params, searchParams }: Pick<Props, "params" | "searchPar
               <div>
                 <p className="font-semibold">{i.designTitle ?? t.order.yourDesign}</p>
                 <p className="text-fg-muted text-sm">
-                  {i.garmentName} · {i.colourName} · {i.sizeCode} · {i.quantity} ×{" "}
+                  {i.garmentName} · {i.colourName} · {sizeLabel(i.sizeCode)} · {i.quantity} ×{" "}
                   {formatChf(i.unitPriceRappen + i.secondSideSurchargeRappen)}
                 </p>
               </div>

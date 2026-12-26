@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/studio" },
 };
 
-export default function StudioPage() {
+export default function StudioPage({ searchParams }: PageProps<"/studio">) {
   return (
     // Wide enough for the shirt and the tools side by side.
     <Container className={`max-w-6xl py-10 ${archivo.variable} ${bebas.variable} ${marker.variable}`}>
@@ -59,21 +59,22 @@ export default function StudioPage() {
       </div>
       <div className="mt-8">
         <Suspense fallback={<p className="text-fg-muted py-24 text-center">{t.studio.loading}</p>}>
-          <Studio />
+          <Studio searchParams={searchParams} />
         </Suspense>
       </div>
     </Container>
   );
 }
 
-async function Studio() {
+async function Studio({ searchParams }: { searchParams: PageProps<"/studio">["searchParams"] }) {
   await connection(); // studio settings come from the database at request time
-  const config = await getStudioConfig();
-  if (!config) return <p className="text-fg-muted py-12">{t.studio.unavailable}</p>;
+  const [catalogue, params] = await Promise.all([getStudioConfig(), searchParams]);
+  if (!catalogue) return <p className="text-fg-muted py-12">{t.studio.unavailable}</p>;
+  const product = typeof params.product === "string" ? params.product : undefined;
   const facts = t.studio.facts;
   return (
     <>
-      <StudioLoader config={config} fonts={FONTS} />
+      <StudioLoader catalogue={catalogue} initialSlug={product} fonts={FONTS} />
       <section aria-labelledby="good-to-know" className="border-border mt-16 border-t pt-10">
         <h2 id="good-to-know" className="text-2xl">
           {t.studio.goodToKnow}
@@ -81,7 +82,7 @@ async function Studio() {
         <ul className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <Fact title={facts.quality.title}>{facts.quality.body}</Fact>
           <Fact title={facts.sides.title}>
-            {facts.sides.body(formatChf(config.secondSideSurchargeRappen))}
+            {facts.sides.body(formatChf(catalogue.secondSideSurchargeRappen))}
           </Fact>
           <Fact title={facts.printing.title}>{facts.printing.body}</Fact>
           <Fact title={facts.bulk.title}>

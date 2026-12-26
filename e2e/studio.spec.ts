@@ -104,13 +104,13 @@ test("layers can be reordered and removed with the keyboard", async ({ page }) =
 
 test("changing the shirt colour keeps auto-coloured text readable", async ({ page }) => {
   await page.getByRole("button", { name: "Add text" }).click();
-  const colours = page.getByRole("group", { name: /Shirt colour/ });
+  const colours = page.getByRole("group", { name: /^Colour/ });
   await colours.getByText("White").click({ force: true });
   await expect(colours).toHaveAccessibleName(/White/);
   await page.getByRole("button", { name: "Black", exact: true }).first().click();
   // Choosing black text on a black shirt warns about contrast.
   await colours.getByText("Black").click({ force: true });
-  await expect(page.getByText("This colour is hard to read on the shirt.")).toBeVisible();
+  await expect(page.getByText("This text colour is hard to read on the product.")).toBeVisible();
 });
 
 test("adds a design to the cart after the upload finishes, asking for consent when blurry", async ({
@@ -228,7 +228,7 @@ test("the editor sits on a flat shirt that takes the chosen colour", async ({ pa
   const before = await shirtFill("Front");
 
   await page
-    .getByRole("group", { name: /Shirt colour/ })
+    .getByRole("group", { name: /^Colour/ })
     .getByText("Red")
     .click({ force: true });
   await expect.poll(() => shirtFill("Front")).not.toBe(before);
@@ -243,6 +243,31 @@ test("the editor sits on a flat shirt that takes the chosen colour", async ({ pa
   expect(await shirtFill("Back")).toBe(red);
   // No 3D preview any more.
   await expect(page.getByTestId("studio-3d")).toHaveCount(0);
+});
+
+test("every product can be designed: the cap has only a front, the bag comes in one size", async ({
+  page,
+}) => {
+  await page.getByRole("radio", { name: "Cap" }).click({ force: true });
+  await expect(page).toHaveURL(/product=cap/);
+  await expect(page.getByRole("tab", { name: /Front/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Back/ })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Cap" })).toBeChecked();
+
+  // With a design on it, switching product asks first.
+  await page.getByRole("button", { name: "Add text" }).click();
+  await page.getByRole("radio", { name: "Tote bag" }).click({ force: true });
+  const ask = page.getByRole("alert").filter({ hasText: "Start a new design on the Tote bag?" });
+  await expect(ask).toBeVisible();
+  await page.getByRole("button", { name: "Keep my design" }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Cap" })).toBeChecked();
+
+  await page.getByRole("radio", { name: "Tote bag" }).click({ force: true });
+  await page.getByRole("button", { name: "Start new design" }).click();
+  await expect(page).toHaveURL(/product=tote-bag/);
+  await expect(page.getByRole("radio", { name: "One size" })).toBeChecked();
+  await expect(page.getByRole("region", { name: "Layers" })).toContainText("Nothing here yet");
 });
 
 test("on phones, a live thumbnail shows the design while the controls are in view", async ({
