@@ -6,6 +6,7 @@ import { listGarments } from "@/lib/admin/catalogue";
 import { saveGarmentAction } from "@/lib/admin/catalogue-actions";
 import { requireAdmin } from "@/lib/admin/session";
 import { db } from "@/lib/db";
+import { sizeLabel } from "@/lib/sizes";
 
 export default function GarmentsPage() {
   return (
@@ -60,7 +61,7 @@ async function Garments() {
                 {g.sizeDeltas.map((s) => (
                   <AdminInput
                     key={s.sizeId}
-                    label={copy.sizeAdjust(s.code)}
+                    label={copy.sizeAdjust(sizeLabel(s.code))}
                     name={`delta:${s.sizeId}`}
                     defaultValue={s.deltaRappen === null ? "" : signed(s.deltaRappen)}
                     placeholder={s.deltaRappen === null ? copy.mixed : undefined}

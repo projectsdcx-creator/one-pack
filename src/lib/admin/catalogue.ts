@@ -192,14 +192,19 @@ export async function listGarments(db: Db) {
   ]);
   return garments.map((g) => ({
     ...g,
-    sizeDeltas: sizes.map((s) => {
-      const deltas = [...new Set(g.variants.filter((v) => v.sizeId === s.id).map((v) => v.priceDeltaRappen))];
-      return {
-        sizeId: s.id,
-        code: s.code,
-        deltaRappen: deltas.length === 1 ? deltas[0] : deltas.length ? null : 0,
-      };
-    }),
+    // Only the sizes this garment comes in (a bag is one size, a T-shirt has no "ONE").
+    sizeDeltas: sizes
+      .filter((s) => g.variants.some((v) => v.sizeId === s.id))
+      .map((s) => {
+        const deltas = [
+          ...new Set(g.variants.filter((v) => v.sizeId === s.id).map((v) => v.priceDeltaRappen)),
+        ];
+        return {
+          sizeId: s.id,
+          code: s.code,
+          deltaRappen: deltas.length === 1 ? deltas[0] : deltas.length ? null : 0,
+        };
+      }),
   }));
 }
 

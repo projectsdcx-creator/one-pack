@@ -288,6 +288,8 @@ export function useFabricStudio(opts: {
       autoColour: true,
       fontId: fontsRef.current[0]?.id,
     });
+    // Small print areas (a 10 cm cap) are narrower than the default text: shrink it to fit.
+    fitTextToArea(text, areasRef.current[side]);
     const p = presetPlacement("centre", areasRef.current[side]);
     text.set({ originX: "center", originY: "top", left: p.centerX, top: p.top });
     addObject(text as unknown as StudioObject);
