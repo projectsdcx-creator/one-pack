@@ -254,8 +254,9 @@ test("every product can be designed: the cap has only a front, the bag comes in 
   await expect(page.getByRole("tab", { name: /Back/ })).toHaveCount(0);
   await expect(page.getByRole("radio", { name: "Cap" })).toBeChecked();
 
-  // With a design on it, switching product asks first.
+  // With a design on it, switching product asks first. (New text fits the 10 cm print area.)
   await page.getByRole("button", { name: "Add text" }).click();
+  expect(Number(await page.getByLabel("Width (cm)").inputValue())).toBeLessThanOrEqual(9);
   await page.getByRole("radio", { name: "Tote bag" }).click({ force: true });
   const ask = page.getByRole("alert").filter({ hasText: "Start a new design on the Tote bag?" });
   await expect(ask).toBeVisible();

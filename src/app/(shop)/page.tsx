@@ -126,8 +126,7 @@ function Hero() {
         <div className="lg:order-2">
           <Kicker>{h.kicker}</Kicker>
           <h1 className="mt-6 text-[clamp(3.25rem,7.4vw,6.25rem)] leading-[0.88] font-bold tracking-[-0.085em] uppercase">
-            {h.heroLine.before}
-            <br />
+            {h.heroLine.before} <br />
             <em className="text-[0.92em] normal-case">{h.heroLine.accent}</em> {h.heroLine.after}
             <span className="text-red">.</span>
           </h1>
