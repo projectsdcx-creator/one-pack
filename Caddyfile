@@ -38,9 +38,18 @@ onepac.shop {
 	import common
 	header X-Robots-Tag "noindex, nofollow"
 
-	# Password-protect everything except the Stripe webhook (Stripe can't send basic auth).
-	@protected not path /api/stripe/webhook
-	basic_auth @protected {
+	# Keep search engines out: the app's robots.txt is production's, so staging answers its own.
+	handle /robots.txt {
+		respond <<TXT
+			User-agent: *
+			Disallow: /
+			TXT 200
+	}
+
+	# The store is open to anyone with the link (2026-12-29, docs/decisions.md). Staff pages keep
+	# the staging password as a second lock, on top of the admin's own login and 2FA.
+	@staff path /admin /admin/* /api/admin/*
+	basic_auth @staff {
 		{$STAGING_BASIC_AUTH_USER} {$STAGING_BASIC_AUTH_HASH}
 	}
 	reverse_proxy app-staging:3000
