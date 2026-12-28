@@ -645,30 +645,26 @@ function PropertiesPanel({
           <div className="grid grid-cols-2 gap-3">
             <label htmlFor={ids.width} className="flex flex-col gap-1 text-sm font-semibold">
               {t.studio.width}
-              <input
+              <LiveNumberInput
+                key={`w-${layer.layerId}`}
                 id={ids.width}
-                key={`w-${layer.layerId}-${Math.round(layer.widthPx)}`}
-                type="number"
                 min={1}
                 max={60}
                 step={0.5}
-                defaultValue={(Math.round(pxToCm(layer.widthPx) * 10) / 10).toString()}
-                onChange={(e) => studio.setWidthCm(Number(e.target.value))}
-                className="rounded-control border-border-strong bg-bg h-11 border px-3 font-normal"
+                value={(Math.round(pxToCm(layer.widthPx) * 10) / 10).toString()}
+                onValue={studio.setWidthCm}
               />
             </label>
             <label htmlFor={ids.angle} className="flex flex-col gap-1 text-sm font-semibold">
               {t.studio.rotation}
-              <input
+              <LiveNumberInput
+                key={`a-${layer.layerId}`}
                 id={ids.angle}
-                key={`a-${layer.layerId}-${layer.angle}`}
-                type="number"
                 min={-360}
                 max={360}
                 step={5}
-                defaultValue={layer.angle}
-                onChange={(e) => studio.setAngle(Number(e.target.value))}
-                className="rounded-control border-border-strong bg-bg h-11 border px-3 font-normal"
+                value={String(layer.angle)}
+                onValue={studio.setAngle}
               />
             </label>
           </div>
@@ -854,5 +850,46 @@ function ProductPicker({
         })}
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * A number box that changes the layer as you type. While it has focus it shows exactly what was
+ * typed (so "20" can be typed digit by digit); when it loses focus it shows the layer's real
+ * value again (dragging a corner updates it too).
+ */
+function LiveNumberInput({
+  id,
+  value,
+  onValue,
+  min,
+  max,
+  step,
+}: {
+  id: string;
+  value: string;
+  onValue: (n: number) => void;
+  min: number;
+  max: number;
+  step: number;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      id={id}
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={draft ?? value}
+      onFocus={() => setDraft(value)}
+      onBlur={() => setDraft(null)}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const n = Number(e.target.value);
+        if (e.target.value !== "" && Number.isFinite(n)) onValue(n);
+      }}
+      className="rounded-control border-border-strong bg-bg h-11 border px-3 font-normal"
+    />
   );
 }

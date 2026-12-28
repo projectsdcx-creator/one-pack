@@ -66,7 +66,11 @@ test("uploaded images show their DPI and ask for consent when blurry", async ({ 
   await expect(layers.getByText(/\d+ DPI/)).toHaveText(/^(2[5-9]\d|[3-9]\d\d) DPI$/);
 
   await expect(layers.getByText("Uploading…")).toBeHidden();
-  await page.getByLabel("Width (cm)").fill("25");
+  // Typed digit by digit, as a customer does (each key resizes the layer; "25" must stay 25).
+  const width = page.getByLabel("Width (cm)");
+  await width.fill("");
+  await width.pressSequentially("25");
+  await expect(width).toHaveValue("25");
   await expect(layers.getByText("60 DPI")).toBeVisible();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Too low for a sharp print");
   await expect(page.getByLabel("I accept a blurry print for low-resolution images.")).toBeVisible();
