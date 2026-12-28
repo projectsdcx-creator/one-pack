@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { t } from "@/content/strings";
 import { cn } from "@/lib/cn";
+import { SHOW_PAUSE_BUTTONS } from "@/components/motion/pause-buttons";
 
 const COPIES = 4; // the track moves by half its width: two identical halves, wide enough for big screens
 
@@ -52,16 +53,18 @@ export function Ticker() {
           ))}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => setPaused((p) => !p)}
-        aria-pressed={paused}
-        aria-label={paused ? t.ticker.play : t.ticker.pause}
-        title={paused ? t.ticker.play : t.ticker.pause}
-        className="hover:text-yellow flex h-8 w-10 shrink-0 items-center justify-center text-[10px] motion-reduce:hidden"
-      >
-        <span aria-hidden="true">{paused ? "▶" : "❚❚"}</span>
-      </button>
+      {SHOW_PAUSE_BUTTONS && (
+        <button
+          type="button"
+          onClick={() => setPaused((p) => !p)}
+          aria-pressed={paused}
+          aria-label={paused ? t.ticker.play : t.ticker.pause}
+          title={paused ? t.ticker.play : t.ticker.pause}
+          className="hover:text-yellow flex h-8 w-10 shrink-0 items-center justify-center text-[10px] motion-reduce:hidden"
+        >
+          <span aria-hidden="true">{paused ? "▶" : "❚❚"}</span>
+        </button>
+      )}
     </div>
   );
 }

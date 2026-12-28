@@ -8,6 +8,7 @@ import { t } from "@/content/strings";
 import type { ShowcaseData, ShowcaseItem } from "@/lib/catalogue";
 import { cn } from "@/lib/cn";
 import { formatChf } from "@/lib/money";
+import { SHOW_PAUSE_BUTTONS } from "@/components/motion/pause-buttons";
 
 const c = t.catalogue.showcase;
 const TICK_MS = 1000; // one card changes per tick, so with six cards each changes every ~6 s
@@ -136,7 +137,7 @@ export function ShopShowcase({ data }: { data: ShowcaseData }) {
 
       <div className="border-border mt-10 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <p className="text-fg-muted text-sm">{c.label}</p>
-        {motionOk && (
+        {SHOW_PAUSE_BUTTONS && motionOk && (
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}

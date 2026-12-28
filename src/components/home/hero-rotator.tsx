@@ -7,6 +7,7 @@ import { t } from "@/content/strings";
 import type { ProductCardData } from "@/lib/catalogue";
 import type { CatalogueImage } from "@/lib/catalogue/image";
 import { cn } from "@/lib/cn";
+import { SHOW_PAUSE_BUTTONS } from "@/components/motion/pause-buttons";
 
 const h = t.home;
 const s = t.homeSections;
@@ -164,7 +165,7 @@ export function HeroRotator({ cards }: { cards: ProductCardData[] }) {
       <div ref={board} className="bg-peach relative aspect-[4/5]">
         {print(slots[0], 0, "top-[7%] left-[7%] w-[68%] -rotate-2")}
         {print(slots[1], 1, "right-[6%] bottom-[6%] w-[46%] rotate-3")}
-        {motionOk && (
+        {SHOW_PAUSE_BUTTONS && motionOk && (
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
