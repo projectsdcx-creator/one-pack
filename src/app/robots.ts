@@ -3,7 +3,7 @@ import { siteUrl } from "@/lib/seo";
 
 /**
  * Production's robots.txt (the image is built with the production URL). Staging is kept out
- * of search engines separately: Caddy sends `X-Robots-Tag: noindex` and asks for a password.
+ * of search engines separately: Caddy sends `X-Robots-Tag: noindex` and answers /robots.txt itself.
  */
 export default function robots(): MetadataRoute.Robots {
   const site = siteUrl();

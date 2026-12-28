@@ -354,3 +354,9 @@ Replaces Hostinger KVM 1, at Pikfusion's request.
 
 **Decision:** Product cards (shop, garment and theme pages, home grids) show a clear hover: the photo lifts and zooms, a second colour of the design fades in (loaded only on first hover), the arrow turns green and the title is underlined in red. Theme cards on /themes turn yellow, lift and their arrow moves. On product pages, hovering a colour swatch previews that colour's photo. The pause buttons on the moving parts are switched off (`SHOW_PAUSE_BUTTONS` in `src/components/motion/pause-buttons.ts`, which lists where each one was: ticker, home hero, home photo strip, shop showcase).
 **Why:** Pikfusion's request after reviewing staging. Moving parts still pause on hover and keyboard focus and stand still with reduced motion, so keyboard and motion-sensitive visitors keep control. If OnePac or an accessibility review asks for them back, set the flag to true.
+
+## 2026-12-29: Staging store open without a password
+
+**Decision:** On staging, the store (shop, product pages, studio, cart, info pages) opens for anyone with the link. Only `/admin` and `/api/admin` keep the staging password, on top of the admin's own login and 2FA (Caddyfile). Staging stays out of search engines: `X-Robots-Tag: noindex` on every response and its own `robots.txt` that disallows everything.
+**Why:** Pikfusion wants to share the store for review without handing out a password. Uploads stay rate-limited; once Stripe test keys are in, visitors could place test orders (no real money), which show on the admin board.
+**Undo:** in the staging block of the Caddyfile, protect every path again (`@protected not path /api/stripe/webhook`).
