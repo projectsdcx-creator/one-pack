@@ -69,12 +69,16 @@ export function ProductView({
     };
   }, []);
 
+  // Hovering a colour previews its photo; leaving the swatches goes back to the chosen one.
+  const [preview, setPreview] = useState<string | null>(null);
+  const previewImage = preview ? images.findIndex((i) => i.colourCode === preview) : -1;
   const colourImage = images.findIndex((i) => i.colourCode === colour);
-  const active = manualImage ?? (colourImage >= 0 ? colourImage : 0);
+  const active = previewImage >= 0 ? previewImage : (manualImage ?? (colourImage >= 0 ? colourImage : 0));
   const variant = size ? variants.find((v) => v.colourCode === colour && v.sizeCode === size) : undefined;
   const sizeAvailable = (s: string) => variants.some((v) => v.colourCode === colour && v.sizeCode === s);
 
   const chooseColour = (code: string) => {
+    setPreview(null);
     setColour(code);
     setManualImage(null);
     if (size && !variants.some((v) => v.colourCode === code && v.sizeCode === size)) setSize(null);
@@ -145,6 +149,7 @@ export function ProductView({
               colours={colours}
               value={colour}
               onValueChange={chooseColour}
+              onPreview={setPreview}
             />
           )}
 

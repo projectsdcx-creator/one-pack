@@ -36,11 +36,20 @@ export async function ThemeList() {
     <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
       {themes.map((th) => (
         <li key={th.slug}>
+          {/* Hover (like the client demo's buttons): turns yellow, lifts, the arrow moves out. */}
           <Link
             href={`/themes/${th.slug}`}
-            className="rounded-card bg-primary text-primary-fg hover:bg-primary-hover flex h-full flex-col justify-between gap-6 p-6 transition-colors transition-shadow"
+            className="group rounded-card bg-primary text-primary-fg hover:bg-yellow hover:text-primary focus-visible:bg-yellow focus-visible:text-primary flex h-full flex-col justify-between gap-6 p-6 transition-[color,background-color,transform,box-shadow] duration-300 hover:shadow-[0_18px_40px_-20px_rgb(19_62_45/0.6)] motion-safe:hover:-translate-y-1"
           >
-            <span className="font-display text-2xl">{th.name}</span>
+            <span className="flex items-start justify-between gap-3">
+              <span className="font-display text-2xl">{th.name}</span>
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full border border-current/40 text-sm transition-transform duration-300 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:rotate-12"
+              >
+                ↗
+              </span>
+            </span>
             <span className="text-sm opacity-90">{t.catalogue.themeDesigns(th.designCount)}</span>
           </Link>
         </li>

@@ -18,6 +18,7 @@ export function ColourSwatches({
   defaultValue,
   value,
   onValueChange,
+  onPreview,
   size = "md",
 }: {
   name: string;
@@ -27,14 +28,21 @@ export function ColourSwatches({
   /** Controlled mode (used inside client components). */
   value?: string;
   onValueChange?: (code: string) => void;
+  /** Called with a colour while the pointer is over its swatch, then null (a hover preview). */
+  onPreview?: (code: string | null) => void;
   size?: "sm" | "md";
 }) {
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-semibold">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" onPointerLeave={onPreview ? () => onPreview(null) : undefined}>
         {colours.map((c) => (
-          <label key={c.code} className="relative cursor-pointer" title={c.name}>
+          <label
+            key={c.code}
+            className="group/swatch relative cursor-pointer"
+            title={c.name}
+            onPointerEnter={onPreview ? () => onPreview(c.code) : undefined}
+          >
             <input
               type="radio"
               name={name}
@@ -48,6 +56,7 @@ export function ColourSwatches({
               aria-hidden="true"
               className={cn(
                 "border-border-strong flex items-center justify-center rounded-full border-2",
+                "transition-transform duration-200 motion-safe:group-hover/swatch:scale-110",
                 "peer-checked:ring-primary peer-checked:ring-offset-bg peer-checked:ring-2 peer-checked:ring-offset-2",
                 "peer-focus-visible:outline-focus peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4",
                 "[&>svg]:invisible peer-checked:[&>svg]:visible",

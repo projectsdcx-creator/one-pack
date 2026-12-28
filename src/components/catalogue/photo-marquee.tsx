@@ -6,6 +6,7 @@ import { CatalogueImg } from "@/components/catalogue/catalogue-img";
 import { t } from "@/content/strings";
 import type { ProductCardData } from "@/lib/catalogue";
 import { cn } from "@/lib/cn";
+import { SHOW_PAUSE_BUTTONS } from "@/components/motion/pause-buttons";
 
 /**
  * Slowly moving strips of product photos (home page): two rows sliding in opposite directions
@@ -49,17 +50,19 @@ export function PhotoMarquee({ cards }: { cards: ProductCardData[] }) {
 
   return (
     <div className="group/marquee">
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => setPaused((p) => !p)}
-          aria-pressed={paused}
-          className="kicker border-border-strong text-fg hover:bg-primary-soft inline-flex h-9 items-center gap-2 border px-3 motion-reduce:hidden"
-        >
-          <span aria-hidden="true">{paused ? "▶" : "❚❚"}</span>
-          {paused ? t.homeSections.marqueePlay : t.homeSections.marqueePause}
-        </button>
-      </div>
+      {SHOW_PAUSE_BUTTONS && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setPaused((p) => !p)}
+            aria-pressed={paused}
+            className="kicker border-border-strong text-fg hover:bg-primary-soft inline-flex h-9 items-center gap-2 border px-3 motion-reduce:hidden"
+          >
+            <span aria-hidden="true">{paused ? "▶" : "❚❚"}</span>
+            {paused ? t.homeSections.marqueePlay : t.homeSections.marqueePause}
+          </button>
+        </div>
+      )}
       {rows.map((row, r) => {
         const label = r === 0 ? t.homeSections.marqueeLabel : t.homeSections.marqueeLabel2;
         return (

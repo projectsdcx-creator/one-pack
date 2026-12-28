@@ -47,6 +47,8 @@ export interface ProductCardData {
   priceRappen: number;
   priceFrom: boolean;
   image: CatalogueImage | null;
+  /** A second photo (another colour) shown while the card is hovered. */
+  hoverImage?: CatalogueImage | null;
   /** Other garments this design is available on (for "+2 more styles"). */
   otherGarmentCount: number;
   /** For sorting. */
@@ -133,8 +135,9 @@ const cardListingSelect = {
   images: {
     where: { r2Key: { not: null } },
     orderBy: { sortOrder: "asc" },
-    take: 1,
-    select: { r2Key: true, alt: true },
+    // The first photo, plus a few to find another colour for the hover photo.
+    take: 4,
+    select: { r2Key: true, alt: true, colourId: true },
   },
 } satisfies Prisma.ListingSelect;
 
@@ -149,6 +152,9 @@ function toCard(
   const price = prices.get(listing.garmentId) ?? { fromRappen: 0, varies: false };
   const alt = `${design.title} ${listing.garment.name}`;
   const img = listing.images[0];
+  // Shown on hover: another colour of the same design, else the next photo.
+  const hover =
+    listing.images.slice(1).find((i) => i.colourId && i.colourId !== img?.colourId) ?? listing.images[1];
   return {
     href: listingHref(listing.garment.slug, design.slug),
     title: design.title,
@@ -158,6 +164,7 @@ function toCard(
     image:
       catalogueImage({ r2Key: img?.r2Key }, img?.alt || alt) ??
       catalogueImage({ url: design.previewUrl }, alt),
+    hoverImage: hover ? catalogueImage({ r2Key: hover.r2Key }, hover.alt || alt) : null,
     otherGarmentCount,
     createdAt: design.createdAt.toISOString(),
     featured: design.featured ?? false,
