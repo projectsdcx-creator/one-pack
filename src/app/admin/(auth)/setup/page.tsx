@@ -5,6 +5,7 @@ import { SetupForm } from "@/components/admin/auth-forms";
 import { Alert } from "@/components/ui/alert";
 import { t } from "@/content/strings";
 import { findInvite } from "@/lib/admin/accounts";
+import { twoFactorRequired } from "@/lib/admin/two-factor";
 import { newTotpSecret, otpauthUrl } from "@/lib/auth/totp";
 import { db } from "@/lib/db";
 
@@ -32,6 +33,16 @@ async function Setup({ searchParams }: { searchParams: PageProps<"/admin/setup">
   }
   // A new secret on each visit; it only becomes the account's once a code from it is confirmed.
   const secret = newTotpSecret();
+  if (!twoFactorRequired()) {
+    // Staging: no authenticator needed (a secret is still stored, for when codes are required).
+    return (
+      <>
+        <h1 className="text-3xl">{copy.title}</h1>
+        <p>{copy.intro(invite.name)}</p>
+        <SetupForm token={token} secret={secret} codeRequired={false} />
+      </>
+    );
+  }
   const qr = await QRCode.toString(otpauthUrl(secret, invite.email), { type: "svg", margin: 1, width: 200 });
   return (
     <>

@@ -6,6 +6,7 @@ import { signIn, signOut } from "@/auth";
 import { t } from "@/content/strings";
 import { db } from "@/lib/db";
 import { acceptInvite, AccountError } from "./accounts";
+import { twoFactorRequired } from "./two-factor";
 
 export type FormState = { message?: string };
 
@@ -36,6 +37,7 @@ export async function acceptInviteAction(_prev: FormState, form: FormData): Prom
       password: String(form.get("password") ?? ""),
       totpSecret: String(form.get("secret") ?? ""),
       code: String(form.get("code") ?? "").replace(/\s/g, ""),
+      requireCode: twoFactorRequired(),
     });
   } catch (err) {
     if (err instanceof AccountError) return { message: err.message };

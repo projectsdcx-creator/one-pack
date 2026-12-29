@@ -2,6 +2,7 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import { authenticate, type AdminRole } from "@/lib/admin/accounts";
+import { twoFactorRequired } from "@/lib/admin/two-factor";
 import { db } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -23,7 +24,8 @@ declare module "next-auth" {
 const credentials = z.object({
   email: z.email().max(200),
   password: z.string().min(1).max(200),
-  code: z.string().regex(/^\d{6}$/),
+  // Empty only where the code isn't required (staging); authenticate() enforces it otherwise.
+  code: z.string().regex(/^(\d{6})?$/),
 });
 
 /**
@@ -55,7 +57,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         ) {
           return null;
         }
-        const admin = await authenticate(db, parsed.data);
+        const admin = await authenticate(db, { ...parsed.data, requireCode: twoFactorRequired() });
         return admin ? { id: admin.id, email: admin.email, name: admin.name, role: admin.role } : null;
       },
     }),

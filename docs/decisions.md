@@ -366,3 +366,9 @@ Replaces Hostinger KVM 1, at Pikfusion's request.
 **Decision:** The staging password is gone everywhere on staging, `/admin` included, for testing. The admin still needs a staff account: email, password and 2FA code (invite testers with `scripts/admin-invite.ts`, role `PRODUCTION` unless they need prices and settings). Staging stays out of search engines (noindex header, disallow-all robots.txt).
 **Why:** Pikfusion's request, so testers can reach the admin without the extra password.
 **Undo:** the commented block in the staging section of the Caddyfile.
+
+## 2026-12-29 (later): No authenticator code on the staging admin
+
+**Decision:** On staging, staff sign in with email and password only, and new staff set up without an authenticator app. `ADMIN_2FA_OPTIONAL=true` is set for the `app-staging` service in docker-compose.yml only; production always asks for the 6-digit code (`src/lib/admin/two-factor.ts`). The admin login itself stays, everywhere.
+**Why:** Pikfusion asked to remove the admin login for testing, or at least the code. With staging open to the internet, removing the login would let anyone change prices, designs and photos or refund orders, so only the code was dropped.
+**Undo:** remove `ADMIN_2FA_OPTIONAL` from app-staging in docker-compose.yml. Accounts enrolled on staging without a code still have a secret stored, but their authenticator was never confirmed: re-invite them if codes come back.

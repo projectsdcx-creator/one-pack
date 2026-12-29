@@ -79,7 +79,7 @@ export async function findInvite(db: Db, token: string, now = new Date()) {
 /** Set the password and enrol 2FA in one go; the first code proves the authenticator works. */
 export async function acceptInvite(
   db: Db,
-  input: { token: string; password: string; totpSecret: string; code: string },
+  input: { token: string; password: string; totpSecret: string; code: string; requireCode?: boolean },
   now = new Date(),
 ): Promise<{ userId: string }> {
   const user = await findInvite(db, input.token, now);
@@ -90,8 +90,11 @@ export async function acceptInvite(
   if (input.password.toLowerCase().includes(user.email.split("@")[0])) {
     throw new AccountError("WEAK_PASSWORD", "Don't use your email address in the password.");
   }
-  const step = verifyTotp(input.totpSecret, input.code, { now: now.getTime() });
-  if (step === null)
+  // Staging (requireCode: false) enrols the secret without checking a first code, so testers
+  // don't need an authenticator app; the account works with a code as soon as one is required.
+  const step =
+    input.requireCode === false ? null : verifyTotp(input.totpSecret, input.code, { now: now.getTime() });
+  if (step === null && input.requireCode !== false)
     throw new AccountError("BAD_CODE", "That code didn't match. Check the time on your phone and try again.");
 
   await db.adminUser.update({
@@ -116,10 +119,13 @@ export interface SignedInAdmin {
   role: AdminRole;
 }
 
-/** Password + a fresh TOTP code. Every failure looks the same to the caller. */
+/**
+ * Password + a fresh TOTP code. Every failure looks the same to the caller. `requireCode: false`
+ * (staging only, see two-factor.ts) accepts the password alone.
+ */
 export async function authenticate(
   db: Db,
-  input: { email: string; password: string; code: string },
+  input: { email: string; password: string; code: string; requireCode?: boolean },
   now = new Date(),
 ): Promise<SignedInAdmin | null> {
   const email = input.email.trim().toLowerCase();
@@ -128,6 +134,11 @@ export async function authenticate(
   if (!user || !user.active || !user.totpEnabled || !user.totpSecretEnc || !passwordOk) {
     await audit(db, null, "admin.login_failed", "AdminUser", user?.id ?? email, { reason: "credentials" });
     return null;
+  }
+  if (input.requireCode === false) {
+    await db.adminUser.update({ where: { id: user.id }, data: { lastLoginAt: now } });
+    await audit(db, user.id, "admin.login", "AdminUser", user.id, { code: "not required" });
+    return { id: user.id, email: user.email, name: user.name, role: user.role };
   }
   const step = verifyTotp(open(user.totpSecretEnc), input.code, {
     now: now.getTime(),
