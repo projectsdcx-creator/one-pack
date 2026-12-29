@@ -7,6 +7,7 @@ import { GarmentIcon } from "@/components/brand/garment-icon";
 import { CatalogueImg } from "@/components/catalogue/catalogue-img";
 import { PhotoMarquee } from "@/components/catalogue/photo-marquee";
 import { HeroRotator } from "@/components/home/hero-rotator";
+import { PrintingScene } from "@/components/home/printing-scene";
 import { ProductGrid } from "@/components/catalogue/product-grid";
 import { revealDelay } from "@/components/motion/reveal";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -30,6 +31,7 @@ export default function Home() {
       <JsonLd data={[storeJsonLd(), websiteJsonLd()]} />
       <Hero />
       <Slogans />
+      <Printing />
       <Suspense fallback={null}>
         <Canvases />
       </Suspense>
@@ -236,6 +238,33 @@ function Slogans() {
         ))}
       </p>
     </div>
+  );
+}
+
+/** Under the hero: a garment printer printing a shirt (drawn in code, see PrintingScene). */
+function Printing() {
+  return (
+    <section aria-labelledby="printing-heading" className="bg-primary on-dark overflow-hidden py-16 sm:py-24">
+      <Container className="grid items-center gap-10 lg:grid-cols-[1fr_1.35fr] lg:gap-16">
+        <div data-reveal>
+          <p className="kicker text-yellow flex items-center gap-2.5">
+            <span aria-hidden="true" className="bg-red size-2 shrink-0 rounded-full" />
+            {s.printKicker}
+          </p>
+          <h2
+            id="printing-heading"
+            className="text-primary-fg mt-4 text-[clamp(2.25rem,5vw,3.5rem)] leading-[0.95] font-bold tracking-[-0.065em]"
+          >
+            {s.printTitle.before} <em>{s.printTitle.accent}</em>.
+          </h2>
+          <p className="text-primary-fg/85 mt-6 max-w-md text-lg leading-relaxed">{s.printBody}</p>
+          <ButtonLink href="/about#how" variant="light" className="mt-8">
+            {s.printLink}
+          </ButtonLink>
+        </div>
+        <PrintingScene label={s.printArt} className="block h-auto w-full" />
+      </Container>
+    </section>
   );
 }
 

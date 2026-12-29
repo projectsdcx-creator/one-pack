@@ -372,3 +372,8 @@ Replaces Hostinger KVM 1, at Pikfusion's request.
 **Decision:** On staging, staff sign in with email and password only, and new staff set up without an authenticator app. `ADMIN_2FA_OPTIONAL=true` is set for the `app-staging` service in docker-compose.yml only; production always asks for the 6-digit code (`src/lib/admin/two-factor.ts`). The admin login itself stays, everywhere.
 **Why:** Pikfusion asked to remove the admin login for testing, or at least the code. With staging open to the internet, removing the login would let anyone change prices, designs and photos or refund orders, so only the code was dropped.
 **Undo:** remove `ADMIN_2FA_OPTIONAL` from app-staging in docker-compose.yml. Accounts enrolled on staging without a code still have a secret stored, but their authenticator was never confirmed: re-invite them if codes come back.
+
+## 2026-12-30: Printing animation under the home hero
+
+- **Decision:** a green band right under the hero (after the slogan strip) with a short text on printing after each order and an animation of a flatbed garment printer printing the ONE·PAC badge onto a blue T-shirt (`src/components/home/printing-scene.tsx`). Asked for by Pikfusion with a photo of a DTG printer as the reference; placement and the ONE·PAC graphic chosen by them.
+- **Why drawn in code, not a video:** a few kilobytes instead of megabytes, sharp on every screen, the brand colours, no stock-footage rights to check. It uses the Web Animations API, pauses off screen, and shows the finished shirt with reduced motion. No pause button, in line with the 2026-12-28 decision.

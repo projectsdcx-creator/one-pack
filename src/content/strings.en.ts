@@ -614,6 +614,13 @@ export const en = {
   },
   homeSections: {
     slogans: ["Good ideas", "Better together", "Your style, your way", "Printed in Zürich"],
+    // The printing band under the hero (an animation drawn in code, 2026-12-30).
+    printKicker: "Made in our Zürich studio",
+    printTitle: { before: "Printed", accent: "after you order" },
+    printBody:
+      "Nothing waits on a shelf. We print each piece in the design, colour and size you chose, with the ink going straight into the fabric.",
+    printLink: "How we print",
+    printArt: "Animation: a printer prints the ONE·PAC badge onto a blue T-shirt, line by line.",
     canvasKicker: "Choose your canvas",
     canvasTitle: { before: "Made for", accent: "your idea" },
     canvasBody: "From the everyday tee to your next team hoodie. Pick a piece, make it yours.",
