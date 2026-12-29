@@ -105,13 +105,9 @@ function SectionHead({
         <div className="lg:pb-2">
           {body && <p className="text-fg-muted max-w-md">{body}</p>}
           {link && (
-            <Link
-              href={link.href}
-              className="kicker text-fg decoration-orange hover:decoration-primary mt-4 inline-flex gap-2 underline decoration-2 underline-offset-8"
-            >
+            <ButtonLink href={link.href} variant="secondary" className="mt-4">
               {link.label}
-              <span aria-hidden="true">↗</span>
-            </Link>
+            </ButtonLink>
           )}
         </div>
       )}
