@@ -7,7 +7,8 @@ import { Field, Input } from "@/components/ui/field";
 import { t } from "@/content/strings";
 import { acceptInviteAction, loginAction, type FormState } from "@/lib/admin/actions";
 
-export function LoginForm() {
+/** `codeRequired: false` on staging only (see lib/admin/two-factor.ts): no code box. */
+export function LoginForm({ codeRequired = true }: { codeRequired?: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(loginAction, {});
   const copy = t.admin.login;
   return (
@@ -19,18 +20,20 @@ export function LoginForm() {
       <Field id="password" label={copy.password} required>
         {(a) => <Input {...a} name="password" type="password" autoComplete="current-password" />}
       </Field>
-      <Field id="code" label={copy.code} required>
-        {(a) => (
-          <Input
-            {...a}
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="\d{6}"
-            maxLength={6}
-          />
-        )}
-      </Field>
+      {codeRequired && (
+        <Field id="code" label={copy.code} required>
+          {(a) => (
+            <Input
+              {...a}
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="\d{6}"
+              maxLength={6}
+            />
+          )}
+        </Field>
+      )}
       <Button type="submit" disabled={pending}>
         {copy.submit}
       </Button>
@@ -38,7 +41,15 @@ export function LoginForm() {
   );
 }
 
-export function SetupForm({ token, secret }: { token: string; secret: string }) {
+export function SetupForm({
+  token,
+  secret,
+  codeRequired = true,
+}: {
+  token: string;
+  secret: string;
+  codeRequired?: boolean;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(acceptInviteAction, {});
   const copy = t.admin.setup;
   return (
@@ -50,19 +61,23 @@ export function SetupForm({ token, secret }: { token: string; secret: string }) 
       <Field id="password" label={copy.password} required>
         {(a) => <Input {...a} name="password" type="password" autoComplete="new-password" minLength={12} />}
       </Field>
-      <p className="font-semibold">{copy.step3}</p>
-      <Field id="code" label={copy.code} required>
-        {(a) => (
-          <Input
-            {...a}
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="\d{6}"
-            maxLength={6}
-          />
-        )}
-      </Field>
+      {codeRequired && (
+        <>
+          <p className="font-semibold">{copy.step3}</p>
+          <Field id="code" label={copy.code} required>
+            {(a) => (
+              <Input
+                {...a}
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="\d{6}"
+                maxLength={6}
+              />
+            )}
+          </Field>
+        </>
+      )}
       <Button type="submit" disabled={pending}>
         {copy.submit}
       </Button>

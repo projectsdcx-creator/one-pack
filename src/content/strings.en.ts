@@ -589,6 +589,7 @@ export const en = {
     },
     noAccess: "This page doesn't exist, or your role doesn't give you access to it.",
     login: {
+      noCode: "Test site: no authenticator code needed, just your email and password.",
       title: "Staff sign-in",
       email: "Email",
       password: "Password",

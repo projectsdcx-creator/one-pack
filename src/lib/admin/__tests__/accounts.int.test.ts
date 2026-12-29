@@ -85,6 +85,17 @@ describe.skipIf(!url)("staff accounts (database)", () => {
     ).not.toBeNull();
   });
 
+  it("asks for the code unless told otherwise (staging only); the password always counts", async () => {
+    const now = new Date(t0 + 15 * 60_000);
+    expect(await authenticate(db, { email, password, code: "" }, now)).toBeNull();
+    expect(await authenticate(db, { email, password, code: "", requireCode: false }, now)).toMatchObject({
+      email,
+    });
+    expect(
+      await authenticate(db, { email, password: "wrong password!!", code: "", requireCode: false }, now),
+    ).toBeNull();
+  });
+
   it("refuses wrong passwords, wrong codes and deactivated staff, and logs it", async () => {
     const now = t0 + 20 * 60_000;
     expect(

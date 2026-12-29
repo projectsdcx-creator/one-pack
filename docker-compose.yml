@@ -109,6 +109,8 @@ services:
     env_file: .env.staging
     environment:
       NODE_OPTIONS: --max-old-space-size=1024
+      # Staging only: staff sign in without the 6-digit code (src/lib/admin/two-factor.ts).
+      ADMIN_2FA_OPTIONAL: "true"
     depends_on:
       db-staging: { condition: service_healthy }
     deploy:
