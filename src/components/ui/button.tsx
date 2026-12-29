@@ -15,8 +15,8 @@ const base =
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-fg hover:bg-primary-hover",
-  // A text link with an arrow.
-  secondary: "!px-1 bg-transparent text-primary underline-offset-4 hover:underline",
+  // Outlined: the second action beside a primary one, and "see all" links (2026-12-30).
+  secondary: "border-2 border-primary bg-transparent text-primary hover:bg-primary hover:text-primary-fg",
   ghost: "bg-transparent text-primary hover:bg-primary-soft",
   danger: "bg-danger text-white hover:opacity-90",
   // For the green and red bands.

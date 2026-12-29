@@ -241,13 +241,10 @@ export function ShopShowcase({ data }: { data: ShowcaseData }) {
                   <ButtonLink href={href} arrow className="justify-between">
                     {c.view}
                   </ButtonLink>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Link
-                      href={`/shop/${g.slug}`}
-                      className="kicker text-fg decoration-orange hover:decoration-primary underline decoration-2 underline-offset-8"
-                    >
-                      {c.all(g.designCount)} ↗
-                    </Link>
+                  <ButtonLink href={`/shop/${g.slug}`} variant="secondary" className="justify-between">
+                    {c.all(g.designCount)}
+                  </ButtonLink>
+                  <div className="flex flex-wrap items-center justify-between gap-2 empty:hidden">
                     {card.pinned && motionOk && (
                       <button
                         type="button"
