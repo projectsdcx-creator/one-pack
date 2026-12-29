@@ -46,11 +46,11 @@ onepac.shop {
 			TXT 200
 	}
 
-	# The store is open to anyone with the link (2026-12-29, docs/decisions.md). Staff pages keep
-	# the staging password as a second lock, on top of the admin's own login and 2FA.
-	@staff path /admin /admin/* /api/admin/*
-	basic_auth @staff {
-		{$STAGING_BASIC_AUTH_USER} {$STAGING_BASIC_AUTH_HASH}
-	}
+	# No staging password anywhere (2026-12-29, docs/decisions.md): the store is open, and the
+	# admin is protected by its own login and 2FA. To lock staging again, put this back:
+	#   @protected not path /api/stripe/webhook
+	#   basic_auth @protected {
+	#   	{$STAGING_BASIC_AUTH_USER} {$STAGING_BASIC_AUTH_HASH}
+	#   }
 	reverse_proxy app-staging:3000
 }

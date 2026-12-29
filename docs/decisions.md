@@ -360,3 +360,9 @@ Replaces Hostinger KVM 1, at Pikfusion's request.
 **Decision:** On staging, the store (shop, product pages, studio, cart, info pages) opens for anyone with the link. Only `/admin` and `/api/admin` keep the staging password, on top of the admin's own login and 2FA (Caddyfile). Staging stays out of search engines: `X-Robots-Tag: noindex` on every response and its own `robots.txt` that disallows everything.
 **Why:** Pikfusion wants to share the store for review without handing out a password. Uploads stay rate-limited; once Stripe test keys are in, visitors could place test orders (no real money), which show on the admin board.
 **Undo:** in the staging block of the Caddyfile, protect every path again (`@protected not path /api/stripe/webhook`).
+
+## 2026-12-29 (later): Staging admin without the staging password too
+
+**Decision:** The staging password is gone everywhere on staging, `/admin` included, for testing. The admin still needs a staff account: email, password and 2FA code (invite testers with `scripts/admin-invite.ts`, role `PRODUCTION` unless they need prices and settings). Staging stays out of search engines (noindex header, disallow-all robots.txt).
+**Why:** Pikfusion's request, so testers can reach the admin without the extra password.
+**Undo:** the commented block in the staging section of the Caddyfile.
